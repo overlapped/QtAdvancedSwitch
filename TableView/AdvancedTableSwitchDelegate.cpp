@@ -1,0 +1,226 @@
+#include "AdvancedTableSwitchDelegate.h"
+#include <QApplication>
+#include <QPainter>
+#include <QDebug>
+
+AdvancedTableSwitchDelegate::AdvancedTableSwitchDelegate(QObject *parent)
+    : QStyledItemDelegate(parent)
+    , m_dragMode(AdvancedSwitch::DragMode::Hybrid)
+    , m_materialVariant(AdvancedSwitch::MaterialVariant::Classic)
+    , m_showLabels(false)
+    , m_switchSize(70, 32)
+{
+}
+
+void AdvancedTableSwitchDelegate::setDragMode(AdvancedSwitch::DragMode mode)
+{
+    m_dragMode = mode;
+}
+
+void AdvancedTableSwitchDelegate::setMaterialVariant(AdvancedSwitch::MaterialVariant variant)
+{
+    m_materialVariant = variant;
+}
+
+void AdvancedTableSwitchDelegate::setShowLabels(bool show)
+{
+    m_showLabels = show;
+}
+
+void AdvancedTableSwitchDelegate::setSwitchSize(const QSize &size)
+{
+    m_switchSize = size;
+    // Очищаем кэш при изменении размера
+    m_cachedPixmaps.clear();
+}
+
+QWidget *AdvancedTableSwitchDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem &option,
+                                                   const QModelIndex &index) const
+{
+    Q_UNUSED(option)
+    Q_UNUSED(index)
+    
+    AdvancedSwitch *switchBtn = new AdvancedSwitch(parent);
+    switchBtn->setFixedSize(m_switchSize);
+    switchBtn->setDragMode(m_dragMode);
+    switchBtn->setMaterialVariant(m_materialVariant);
+    switchBtn->setShowLabels(m_showLabels);
+    
+    connect(switchBtn, &AdvancedSwitch::toggled, 
+            this, &AdvancedTableSwitchDelegate::commitAndCloseEditor);
+    
+    const_cast<QHash<const QWidget*, AdvancedSwitch*>&>(m_editors)[switchBtn] = switchBtn;
+    
+    return switchBtn;
+}
+
+void AdvancedTableSwitchDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
+{
+    AdvancedSwitch *switchBtn = qobject_cast<AdvancedSwitch*>(editor);
+    if (switchBtn) {
+        bool value = index.data(Qt::EditRole).toBool();
+        switchBtn->setChecked(value, false);
+    }
+}
+
+void AdvancedTableSwitchDelegate::setModelData(QWidget *editor, QAbstractItemModel *model,
+                                              const QModelIndex &index) const
+{
+    AdvancedSwitch *switchBtn = qobject_cast<AdvancedSwitch*>(editor);
+    if (switchBtn) {
+        model->setData(index, switchBtn->isChecked(), Qt::EditRole);
+    }
+}
+
+void AdvancedTableSwitchDelegate::updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option,
+                                                      const QModelIndex &index) const
+{
+    Q_UNUSED(index)
+    
+    QRect rect = option.rect;
+    int x = rect.x() + (rect.width() - editor->width()) / 2;
+    int y = rect.y() + (rect.height() - editor->height()) / 2;
+    editor->setGeometry(x, y, editor->width(), editor->height());
+}
+
+QPixmap AdvancedTableSwitchDelegate::drawSwitch(bool checked) const
+{
+    QPixmap pixmap(m_switchSize);
+    pixmap.fill(Qt::transparent);
+    
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    
+    // Рисуем трек
+    QRect trackRect(0, 0, m_switchSize.width(), m_switchSize.height());
+    QColor trackColor;
+    
+    if (checked) {
+        switch (m_materialVariant) {
+            case AdvancedSwitch::MaterialVariant::Classic:
+                trackColor = QColor(33, 150, 243); // Material Blue
+                break;
+            case AdvancedSwitch::MaterialVariant::Modern:
+                trackColor = QColor(76, 175, 80);  // Material Green
+                break;
+            case AdvancedSwitch::MaterialVariant::Minimal:
+                trackColor = QColor(0, 0, 0, 80);
+                break;
+            case AdvancedSwitch::MaterialVariant::Gradient:
+                trackColor = QColor(103, 58, 183); // Deep Purple
+                break;
+        }
+    } else {
+        trackColor = QColor(158, 158, 158); // Material Gray
+        trackColor.setAlpha(120);
+    }
+    
+    painter.setBrush(trackColor);
+    painter.setPen(Qt::NoPen);
+    painter.drawRoundedRect(trackRect, trackRect.height() / 2, trackRect.height() / 2);
+    
+    // Рисуем ручку
+    int handleSize = m_switchSize.height() - 8;
+    int handleMargin = 4;
+    int handlePos = checked ? m_switchSize.width() - handleSize - handleMargin : handleMargin;
+    int handleY = (m_switchSize.height() - handleSize) / 2;
+    
+    // Добавляем градиент для ручки
+    QRadialGradient gradient(handlePos + handleSize/2, handleY + handleSize/2, handleSize/2);
+    gradient.setColorAt(0, QColor(255, 255, 255));
+    gradient.setColorAt(0.7, QColor(255, 255, 255));
+    gradient.setColorAt(1, QColor(240, 240, 240));
+    
+    painter.setBrush(gradient);
+    painter.setPen(QPen(QColor(0, 0, 0, 40), 1.5));
+    painter.drawEllipse(handlePos, handleY, handleSize, handleSize);
+    
+    // Добавляем блик
+    QRectF innerRect(handlePos + 2, handleY + 2, handleSize - 4, handleSize - 4);
+    QLinearGradient innerGradient(innerRect.topLeft(), innerRect.bottomRight());
+    innerGradient.setColorAt(0, QColor(255, 255, 255, 80));
+    innerGradient.setColorAt(0.5, QColor(255, 255, 255, 20));
+    innerGradient.setColorAt(1, QColor(255, 255, 255, 0));
+    
+    painter.setBrush(innerGradient);
+    painter.setPen(Qt::NoPen);
+    painter.drawEllipse(innerRect);
+    
+    // Рисуем иконку внутри ручки
+    painter.setPen(QPen(QColor(0, 0, 0, 100), 1.8));
+    painter.setBrush(Qt::NoBrush);
+    
+    QPointF center(handlePos + handleSize/2, handleY + handleSize/2);
+    if (checked) {
+        // Рисуем галочку
+        painter.drawLine(center.x() - 4, center.y(), center.x(), center.y() + 4);
+        painter.drawLine(center.x(), center.y() + 4, center.x() + 5, center.y() - 3);
+    } else {
+        // Рисуем кружок
+        painter.drawEllipse(center, 2, 2);
+    }
+    
+    // Добавляем текстовые метки если нужно
+    if (m_showLabels) {
+        painter.setPen(QPen(QColor(255, 255, 255, 180), 1));
+        painter.setFont(QFont("Arial", 8, QFont::Bold));
+        
+        if (!checked) {
+            painter.drawText(QRect(handleSize + handleMargin, 0, 
+                                   m_switchSize.width() - handleSize - handleMargin * 2, 
+                                   m_switchSize.height()), 
+                            Qt::AlignVCenter | Qt::AlignRight, "OFF");
+        } else {
+            painter.drawText(QRect(handleMargin, 0, 
+                                   m_switchSize.width() - handleSize - handleMargin * 2, 
+                                   m_switchSize.height()), 
+                            Qt::AlignVCenter | Qt::AlignLeft, "ON");
+        }
+    }
+    
+    painter.end();
+    return pixmap;
+}
+
+void AdvancedTableSwitchDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option,
+                                       const QModelIndex &index) const
+{
+    // Рисуем фон ячейки
+    QStyleOptionViewItem viewOption(option);
+    QApplication::style()->drawControl(QStyle::CE_ItemViewItem, &viewOption, painter);
+    
+    // Получаем значение из модели
+    bool checked = index.data(Qt::EditRole).toBool();
+    
+    // Получаем или создаем pixmap для текущего состояния
+    QPixmap pixmap;
+    if (m_cachedPixmaps.contains(checked)) {
+        pixmap = m_cachedPixmaps[checked];
+    } else {
+        pixmap = drawSwitch(checked);
+        const_cast<AdvancedTableSwitchDelegate*>(this)->m_cachedPixmaps[checked] = pixmap;
+    }
+    
+    // Центрируем и рисуем pixmap в ячейке
+    QRect rect = option.rect;
+    int x = rect.x() + (rect.width() - pixmap.width()) / 2;
+    int y = rect.y() + (rect.height() - pixmap.height()) / 2;
+    
+    painter->drawPixmap(x, y, pixmap);
+}
+
+QSize AdvancedTableSwitchDelegate::sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const
+{
+    Q_UNUSED(option)
+    Q_UNUSED(index)
+    return QSize(m_switchSize.width() + 20, m_switchSize.height() + 10);
+}
+
+void AdvancedTableSwitchDelegate::commitAndCloseEditor()
+{
+    AdvancedSwitch *switchBtn = qobject_cast<AdvancedSwitch*>(sender());
+    if (switchBtn) {
+        emit commitData(switchBtn);
+        emit closeEditor(switchBtn);
+    }
+}
