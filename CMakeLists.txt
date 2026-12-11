@@ -76,3 +76,35 @@ if(BUILD_TESTING)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     )
 endif()
+
+# Документация (Doxygen)
+find_package(Doxygen QUIET)
+
+if(DOXYGEN_FOUND)
+    set(ADVANCED_SWITCH_DOC_FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/AdvancedSwitch.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/AdvancedSwitch.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/Material/AdvancedSwitch.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/Material/AdvancedSwitch.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/TableView/AdvancedTableSwitchDelegate.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/TableView/AdvancedTableSwitchDelegate.cpp
+    )
+
+    # CONFIG_FILE появился в doxygen_add_docs начиная с CMake 3.13.
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.13)
+        doxygen_add_docs(docs
+            ${ADVANCED_SWITCH_DOC_FILES}
+            CONFIG_FILE ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile
+            COMMENT "Генерация Doxygen-документации"
+        )
+    else()
+        add_custom_target(docs
+            COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+            COMMENT "Генерация Doxygen-документации"
+            VERBATIM
+        )
+    endif()
+else()
+    message(STATUS "Doxygen не найден — цель docs недоступна")
+endif()

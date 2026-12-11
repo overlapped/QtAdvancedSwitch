@@ -1,8 +1,18 @@
+/**
+ * @file TableView/AdvancedTableSwitchDelegate.cpp
+ * @brief Реализация делегата таблицы с переключателями AdvancedSwitch.
+ * @details Содержит создание редакторов, синхронизацию данных модели,
+ *          отрисовку переключателей и кэширование изображений.
+ */
+
 #include "AdvancedTableSwitchDelegate.h"
 #include <QApplication>
 #include <QPainter>
 #include <QDebug>
 
+/**
+ * @brief Создаёт делегат переключателей.
+ */
 AdvancedTableSwitchDelegate::AdvancedTableSwitchDelegate(QObject *parent)
     : QStyledItemDelegate(parent)
     , m_dragMode(AdvancedSwitch::DragMode::Hybrid)
@@ -12,11 +22,17 @@ AdvancedTableSwitchDelegate::AdvancedTableSwitchDelegate(QObject *parent)
 {
 }
 
+/**
+ * @brief Задаёт режим перетаскивания переключателей.
+ */
 void AdvancedTableSwitchDelegate::setDragMode(AdvancedSwitch::DragMode mode)
 {
     m_dragMode = mode;
 }
 
+/**
+ * @brief Задаёт вариант оформления переключателей.
+ */
 void AdvancedTableSwitchDelegate::setMaterialVariant(AdvancedSwitch::MaterialVariant variant)
 {
     m_materialVariant = variant;
@@ -24,6 +40,9 @@ void AdvancedTableSwitchDelegate::setMaterialVariant(AdvancedSwitch::MaterialVar
     m_cachedPixmaps.clear();
 }
 
+/**
+ * @brief Включает или отключает отображение текстовых меток.
+ */
 void AdvancedTableSwitchDelegate::setShowLabels(bool show)
 {
     m_showLabels = show;
@@ -31,6 +50,9 @@ void AdvancedTableSwitchDelegate::setShowLabels(bool show)
     m_cachedPixmaps.clear();
 }
 
+/**
+ * @brief Задаёт размер переключателей.
+ */
 void AdvancedTableSwitchDelegate::setSwitchSize(const QSize &size)
 {
     m_switchSize = size;
@@ -38,6 +60,9 @@ void AdvancedTableSwitchDelegate::setSwitchSize(const QSize &size)
     m_cachedPixmaps.clear();
 }
 
+/**
+ * @brief Создаёт редактор-переключатель для ячейки.
+ */
 QWidget *AdvancedTableSwitchDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem &option,
                                                    const QModelIndex &index) const
 {
@@ -58,6 +83,9 @@ QWidget *AdvancedTableSwitchDelegate::createEditor(QWidget *parent, const QStyle
     return switchBtn;
 }
 
+/**
+ * @brief Переносит данные из модели в редактор.
+ */
 void AdvancedTableSwitchDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
 {
     AdvancedSwitch *switchBtn = qobject_cast<AdvancedSwitch*>(editor);
@@ -67,6 +95,9 @@ void AdvancedTableSwitchDelegate::setEditorData(QWidget *editor, const QModelInd
     }
 }
 
+/**
+ * @brief Сохраняет данные редактора в модель.
+ */
 void AdvancedTableSwitchDelegate::setModelData(QWidget *editor, QAbstractItemModel *model,
                                               const QModelIndex &index) const
 {
@@ -76,6 +107,9 @@ void AdvancedTableSwitchDelegate::setModelData(QWidget *editor, QAbstractItemMod
     }
 }
 
+/**
+ * @brief Обновляет геометрию редактора в ячейке.
+ */
 void AdvancedTableSwitchDelegate::updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option,
                                                       const QModelIndex &index) const
 {
@@ -87,6 +121,12 @@ void AdvancedTableSwitchDelegate::updateEditorGeometry(QWidget *editor, const QS
     editor->setGeometry(x, y, editor->width(), editor->height());
 }
 
+/**
+ * @brief Отрисовывает переключатель в заданном состоянии в pixmap.
+ * @param checked Состояние переключателя: true — включён, false — выключен.
+ * @param devicePixelRatio Коэффициент масштабирования устройства вывода.
+ * @return Готовое изображение переключателя.
+ */
 QPixmap AdvancedTableSwitchDelegate::drawSwitch(bool checked, qreal devicePixelRatio) const
 {
     // Рисуем в физических пикселях, чтобы переключатель оставался чётким на HiDPI-экранах.
@@ -191,6 +231,10 @@ QPixmap AdvancedTableSwitchDelegate::drawSwitch(bool checked, qreal devicePixelR
     return pixmap;
 }
 
+/**
+ * @brief Отрисовывает переключатель в ячейке таблицы.
+ * @details Использует кэш изображений с учётом devicePixelRatio.
+ */
 void AdvancedTableSwitchDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option,
                                        const QModelIndex &index) const
 {
@@ -227,6 +271,9 @@ void AdvancedTableSwitchDelegate::paint(QPainter *painter, const QStyleOptionVie
     painter->drawPixmap(x, y, pixmap);
 }
 
+/**
+ * @brief Возвращает рекомендуемый размер ячейки.
+ */
 QSize AdvancedTableSwitchDelegate::sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
     Q_UNUSED(option)
@@ -234,6 +281,9 @@ QSize AdvancedTableSwitchDelegate::sizeHint(const QStyleOptionViewItem &option, 
     return QSize(m_switchSize.width() + 20, m_switchSize.height() + 10);
 }
 
+/**
+ * @brief Фиксирует данные редактора и закрывает его.
+ */
 void AdvancedTableSwitchDelegate::commitAndCloseEditor()
 {
     AdvancedSwitch *switchBtn = qobject_cast<AdvancedSwitch*>(sender());

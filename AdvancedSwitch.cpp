@@ -1,3 +1,10 @@
+/**
+ * @file AdvancedSwitch.cpp
+ * @brief Реализация базового виджета переключателя AdvancedSwitch.
+ * @details Содержит логику анимации, обработки мыши, отрисовки, звуковых
+ *          эффектов и тактильной обратной связи переключателя.
+ */
+
 #include "AdvancedSwitch.h"
 #include <QPainter>
 #include <QMouseEvent>
@@ -10,6 +17,9 @@
 #include <QAndroidJniObject>
 #endif
 
+/**
+ * @brief Создаёт переключатель и инициализирует его параметры по умолчанию.
+ */
 AdvancedSwitch::AdvancedSwitch(QWidget *parent)
     : QWidget(parent)
     , m_checked(true)
@@ -70,6 +80,10 @@ AdvancedSwitch::AdvancedSwitch(QWidget *parent)
     m_dragEndSound->setVolume(m_soundVolume * 0.7f);
 }
 
+/**
+ * @brief Уничтожает переключатель.
+ * @details Останавливает активную группу анимаций перед освобождением ресурсов.
+ */
 AdvancedSwitch::~AdvancedSwitch()
 {
     if (m_animationGroup) {
@@ -77,6 +91,9 @@ AdvancedSwitch::~AdvancedSwitch()
     }
 }
 
+/**
+ * @brief Создаёт и настраивает группу анимаций переключения.
+ */
 void AdvancedSwitch::setupAnimations()
 {
     m_animationGroup = new QParallelAnimationGroup(this);
@@ -96,6 +113,9 @@ void AdvancedSwitch::setupAnimations()
             this, &AdvancedSwitch::onAnimationFinished);
 }
 
+/**
+ * @brief Задаёт режим перетаскивания и обновляет курсор.
+ */
 void AdvancedSwitch::setDragMode(DragMode mode)
 {
     m_dragMode = mode;
@@ -103,6 +123,9 @@ void AdvancedSwitch::setDragMode(DragMode mode)
     update();
 }
 
+/**
+ * @brief Обновляет форму курсора в соответствии с режимом перетаскивания.
+ */
 void AdvancedSwitch::updateCursorForDragMode()
 {
     switch (m_dragMode) {
@@ -118,21 +141,33 @@ void AdvancedSwitch::updateCursorForDragMode()
     }
 }
 
+/**
+ * @brief Задаёт порог перетаскивания.
+ */
 void AdvancedSwitch::setDragThreshold(int threshold)
 {
     m_dragThreshold = qMax(5, threshold);
 }
 
+/**
+ * @brief Включает или отключает снаппинг ручки к краям.
+ */
 void AdvancedSwitch::setSnapEnabled(bool enabled)
 {
     m_snapEnabled = enabled;
 }
 
+/**
+ * @brief Задаёт порог снаппинга.
+ */
 void AdvancedSwitch::setSnapThreshold(int threshold)
 {
     m_snapThreshold = qMax(5, threshold);
 }
 
+/**
+ * @brief Задаёт звуковой файл для начала перетаскивания.
+ */
 void AdvancedSwitch::setDragStartSound(const QString &filePath)
 {
     if (m_dragStartSound) {
@@ -140,6 +175,9 @@ void AdvancedSwitch::setDragStartSound(const QString &filePath)
     }
 }
 
+/**
+ * @brief Задаёт звуковой файл для окончания перетаскивания.
+ */
 void AdvancedSwitch::setDragEndSound(const QString &filePath)
 {
     if (m_dragEndSound) {
@@ -147,28 +185,45 @@ void AdvancedSwitch::setDragEndSound(const QString &filePath)
     }
 }
 
+/**
+ * @brief Включает или отключает вибрацию при перетаскивании.
+ */
 void AdvancedSwitch::setDragHapticEnabled(bool enabled)
 {
     m_dragHapticEnabled = enabled;
 }
 
+/**
+ * @brief Пересчитывает допустимые границы позиции ручки.
+ */
 void AdvancedSwitch::updateHandleBounds()
 {
     m_minHandlePos = HANDLE_MARGIN;
     m_maxHandlePos = width() - HANDLE_SIZE - HANDLE_MARGIN;
 }
 
+/**
+ * @brief Проверяет, находится ли точка над ручкой.
+ */
 bool AdvancedSwitch::isPointOverHandle(const QPoint &point) const
 {
     QRectF handleRect = getHandleRect();
     return handleRect.contains(point);
 }
 
+/**
+ * @brief Вычисляет целевую позицию ручки для заданного состояния.
+ * @param checked Состояние переключателя.
+ * @return Позиция ручки по горизонтали в пикселях.
+ */
 qreal AdvancedSwitch::calculateTargetPosition(bool checked) const
 {
     return checked ? m_maxHandlePos : m_minHandlePos;
 }
 
+/**
+ * @brief Возвращает ручку к позиции текущего состояния с анимацией.
+ */
 void AdvancedSwitch::settleHandle()
 {
     emit animationStarted();
@@ -178,6 +233,9 @@ void AdvancedSwitch::settleHandle()
     m_animationGroup->start();
 }
 
+/**
+ * @brief Притягивает ручку к ближайшему состоянию.
+ */
 bool AdvancedSwitch::snapToNearestState()
 {
     if (!m_snapEnabled) {
@@ -202,6 +260,9 @@ bool AdvancedSwitch::snapToNearestState()
     return canSnap;
 }
 
+/**
+ * @brief Устанавливает состояние переключателя.
+ */
 void AdvancedSwitch::setChecked(bool checked, bool animated)
 {
     if (m_checked == checked && !m_dragging)
@@ -233,24 +294,36 @@ void AdvancedSwitch::setChecked(bool checked, bool animated)
     }
 }
 
+/**
+ * @brief Задаёт цвет дорожки во включённом состоянии.
+ */
 void AdvancedSwitch::setTrackColorOn(const QColor &color)
 {
     m_trackColorOn = color;
     update();
 }
 
+/**
+ * @brief Задаёт цвет дорожки в выключенном состоянии.
+ */
 void AdvancedSwitch::setTrackColorOff(const QColor &color)
 {
     m_trackColorOff = color;
     update();
 }
 
+/**
+ * @brief Задаёт цвет ручки переключателя.
+ */
 void AdvancedSwitch::setHandleColor(const QColor &color)
 {
     m_handleColor = color;
     update();
 }
 
+/**
+ * @brief Задаёт длительность анимации переключения.
+ */
 void AdvancedSwitch::setAnimationDuration(int ms)
 {
     if (m_handleAnimation) {
@@ -261,29 +334,44 @@ void AdvancedSwitch::setAnimationDuration(int ms)
     }
 }
 
+/**
+ * @brief Включает или отключает отображение текстовых меток ON/OFF.
+ */
 void AdvancedSwitch::setShowLabels(bool show)
 {
     m_showLabels = show;
     update();
 }
 
+/**
+ * @brief Задаёт текст метки для включённого состояния.
+ */
 void AdvancedSwitch::setOnText(const QString &text)
 {
     m_onText = text;
     update();
 }
 
+/**
+ * @brief Задаёт текст метки для выключенного состояния.
+ */
 void AdvancedSwitch::setOffText(const QString &text)
 {
     m_offText = text;
     update();
 }
 
+/**
+ * @brief Включает или отключает звуковые эффекты.
+ */
 void AdvancedSwitch::setSoundEnabled(bool enabled)
 {
     m_soundEnabled = enabled;
 }
 
+/**
+ * @brief Задаёт громкость звуковых эффектов.
+ */
 void AdvancedSwitch::setSoundVolume(float volume)
 {
     m_soundVolume = qBound(0.0f, volume, 1.0f);
@@ -292,6 +380,9 @@ void AdvancedSwitch::setSoundVolume(float volume)
     if (m_dragEndSound) m_dragEndSound->setVolume(m_soundVolume * 0.7f);
 }
 
+/**
+ * @brief Задаёт звуковой файл для клика переключения.
+ */
 void AdvancedSwitch::setSoundFile(const QString &filePath)
 {
     if (m_clickSound) {
@@ -299,11 +390,18 @@ void AdvancedSwitch::setSoundFile(const QString &filePath)
     }
 }
 
+/**
+ * @brief Включает или отключает тактильную обратную связь.
+ */
 void AdvancedSwitch::setHapticFeedbackEnabled(bool enabled)
 {
     m_hapticEnabled = enabled;
 }
 
+/**
+ * @brief Воспроизводит звук указанного типа.
+ * @param type Тип звука: "click", "dragStart" или "dragEnd".
+ */
 void AdvancedSwitch::playSound(const QString &type)
 {
     if (!m_soundEnabled) return;
@@ -317,6 +415,12 @@ void AdvancedSwitch::playSound(const QString &type)
     }
 }
 
+/**
+ * @brief Запускает тактильную обратную связь.
+ * @param isDrag true, если отклик связан с перетаскиванием.
+ * @details На Android вызывает вибрацию, на остальных платформах при
+ *          переключении кратковременно изменяет прозрачность окна.
+ */
 void AdvancedSwitch::triggerHapticFeedback(bool isDrag)
 {
     if (!m_hapticEnabled) return;
@@ -337,6 +441,9 @@ void AdvancedSwitch::triggerHapticFeedback(bool isDrag)
 #endif
 }
 
+/**
+ * @brief Отрисовывает дорожку, метки и ручку переключателя.
+ */
 void AdvancedSwitch::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
@@ -428,12 +535,21 @@ void AdvancedSwitch::paintEvent(QPaintEvent *event)
     }
 }
 
+/**
+ * @brief Возвращает прямоугольник ручки в координатах виджета.
+ * @return Прямоугольник, занимаемый ручкой.
+ */
 QRectF AdvancedSwitch::getHandleRect() const
 {
     int y = (height() - HANDLE_SIZE) / 2;
     return QRectF(m_handlePos, y, HANDLE_SIZE, HANDLE_SIZE);
 }
 
+/**
+ * @brief Обрабатывает нажатие кнопки мыши.
+ * @details В зависимости от режима запускает перетаскивание либо
+ *          переключает состояние по клику.
+ */
 void AdvancedSwitch::mousePressEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton && m_dragMode != DragMode::Disabled) {
@@ -463,6 +579,11 @@ void AdvancedSwitch::mousePressEvent(QMouseEvent *event)
     QWidget::mousePressEvent(event);
 }
 
+/**
+ * @brief Обрабатывает перемещение указателя мыши.
+ * @details Перемещает ручку и испускает сигналы перетаскивания, если
+ *          перетаскивание активно.
+ */
 void AdvancedSwitch::mouseMoveEvent(QMouseEvent *event)
 {
     if (m_dragging) {
@@ -528,6 +649,11 @@ void AdvancedSwitch::mouseMoveEvent(QMouseEvent *event)
     }
 }
 
+/**
+ * @brief Обрабатывает отпускание кнопки мыши.
+ * @details Завершает перетаскивание, при необходимости выполняет снаппинг
+ *          и испускает сигнал dragEnded.
+ */
 void AdvancedSwitch::mouseReleaseEvent(QMouseEvent *event)
 {
     if (!m_dragging || event->button() != Qt::LeftButton) {
@@ -587,6 +713,9 @@ void AdvancedSwitch::mouseReleaseEvent(QMouseEvent *event)
     event->accept();
 }
 
+/**
+ * @brief Обрабатывает наведение указателя на виджет.
+ */
 void AdvancedSwitch::enterEvent(QEvent *event)
 {
     m_hovered = true;
@@ -594,6 +723,9 @@ void AdvancedSwitch::enterEvent(QEvent *event)
     QWidget::enterEvent(event);
 }
 
+/**
+ * @brief Обрабатывает уход указателя с виджета.
+ */
 void AdvancedSwitch::leaveEvent(QEvent *event)
 {
     m_hovered = false;
@@ -601,6 +733,9 @@ void AdvancedSwitch::leaveEvent(QEvent *event)
     QWidget::leaveEvent(event);
 }
 
+/**
+ * @brief Обрабатывает изменение размера виджета.
+ */
 void AdvancedSwitch::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
@@ -612,18 +747,27 @@ void AdvancedSwitch::resizeEvent(QResizeEvent *event)
     }
 }
 
+/**
+ * @brief Задаёт позицию ручки.
+ */
 void AdvancedSwitch::setHandlePos(qreal pos)
 {
     m_handlePos = pos;
     update();
 }
 
+/**
+ * @brief Задаёт прозрачность активного цвета дорожки.
+ */
 void AdvancedSwitch::setOpacity(qreal opacity)
 {
     m_opacity = opacity;
     update();
 }
 
+/**
+ * @brief Обрабатывает завершение группы анимаций.
+ */
 void AdvancedSwitch::onAnimationFinished()
 {
     emit animationFinished();
