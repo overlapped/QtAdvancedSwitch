@@ -97,6 +97,8 @@ public:
 
 signals:
     void toggled(bool checked);
+    /// Испускается, когда клик пользователя приводит к переключению состояния
+    void clicked(bool checked = false);
     void animationStarted();
     void animationFinished();
     void dragStarted();

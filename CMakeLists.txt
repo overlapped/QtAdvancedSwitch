@@ -26,3 +26,53 @@ if(ANDROID)
     find_package(Qt5 AndroidExtras REQUIRED)
     target_link_libraries(AdvancedSwitchExample Qt5::AndroidExtras)
 endif()
+
+# Модульные тесты (Qt Test)
+option(BUILD_TESTING "Собрать модульные тесты" ON)
+
+if(BUILD_TESTING)
+    enable_testing()
+
+    # Тесты используют тот же major-релиз Qt, что и основное приложение.
+    if(TARGET Qt6::Core)
+        set(ADVANCED_SWITCH_QT_PACKAGE Qt6)
+    else()
+        set(ADVANCED_SWITCH_QT_PACKAGE Qt5)
+    endif()
+
+    find_package(${ADVANCED_SWITCH_QT_PACKAGE} COMPONENTS Test REQUIRED)
+
+    add_executable(BasicSwitchTest
+        tests/BasicSwitchTest.cpp
+        AdvancedSwitch.cpp
+        AdvancedSwitch.h
+    )
+    target_include_directories(BasicSwitchTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(BasicSwitchTest PRIVATE
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Core
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Widgets
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Multimedia
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Test
+    )
+    add_test(NAME BasicSwitchTest COMMAND BasicSwitchTest)
+    set_tests_properties(BasicSwitchTest PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    )
+
+    add_executable(MaterialSwitchTest
+        tests/MaterialSwitchTest.cpp
+        Material/AdvancedSwitch.cpp
+        Material/AdvancedSwitch.h
+    )
+    target_include_directories(MaterialSwitchTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Material)
+    target_link_libraries(MaterialSwitchTest PRIVATE
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Core
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Widgets
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Multimedia
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Test
+    )
+    add_test(NAME MaterialSwitchTest COMMAND MaterialSwitchTest)
+    set_tests_properties(MaterialSwitchTest PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    )
+endif()

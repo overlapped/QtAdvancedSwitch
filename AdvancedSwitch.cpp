@@ -457,6 +457,7 @@ void AdvancedSwitch::mousePressEvent(QMouseEvent *event)
         
         if (m_dragMode == DragMode::Hybrid) {
             setChecked(!m_checked);
+            emit clicked(m_checked);
         }
     }
     QWidget::mousePressEvent(event);
@@ -542,6 +543,7 @@ void AdvancedSwitch::mouseReleaseEvent(QMouseEvent *event)
 
         case DragMode::Instant:
             // Позиция ручки уже зафиксирована при превышении порога
+            emit dragEnded(m_dragThresholdReached, m_checked);
             break;
 
         case DragMode::Threshold:
@@ -550,6 +552,7 @@ void AdvancedSwitch::mouseReleaseEvent(QMouseEvent *event)
             } else {
                 settleHandle();
             }
+            emit dragEnded(m_dragThresholdReached, m_checked);
             break;
 
         case DragMode::Precise: {
@@ -571,6 +574,7 @@ void AdvancedSwitch::mouseReleaseEvent(QMouseEvent *event)
                 playSound("dragEnd");
             } else {
                 setChecked(!m_checked);
+                emit clicked(m_checked);
             }
             break;
     }
