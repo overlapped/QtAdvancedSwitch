@@ -20,11 +20,15 @@ void AdvancedTableSwitchDelegate::setDragMode(AdvancedSwitch::DragMode mode)
 void AdvancedTableSwitchDelegate::setMaterialVariant(AdvancedSwitch::MaterialVariant variant)
 {
     m_materialVariant = variant;
+    // Оформление влияет на отрисовку — сбрасываем кэш
+    m_cachedPixmaps.clear();
 }
 
 void AdvancedTableSwitchDelegate::setShowLabels(bool show)
 {
     m_showLabels = show;
+    // Наличие текстовых меток влияет на отрисовку — сбрасываем кэш
+    m_cachedPixmaps.clear();
 }
 
 void AdvancedTableSwitchDelegate::setSwitchSize(const QSize &size)
