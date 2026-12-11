@@ -61,7 +61,7 @@ int main(int argc, char *argv[]) {
         int col = 1;
         
         QObject::connect(switchBtn, &AdvancedSwitch::toggled, 
-                         [model, row, col](bool checked) {
+                         &window, [model, row, col](bool checked) {
                              model->setData(model->index(row, col), checked, Qt::EditRole);
                              qDebug() << "Switch at row" << row << "changed to:" << checked;
                          });
@@ -81,13 +81,13 @@ int main(int argc, char *argv[]) {
     buttonLayout->addStretch();
     mainLayout->addLayout(buttonLayout);
     
-    QObject::connect(checkAllBtn, &QPushButton::clicked, [model]() {
+    QObject::connect(checkAllBtn, &QPushButton::clicked, &window, [model]() {
         for (int i = 0; i < model->rowCount(); ++i) {
             model->setData(model->index(i, 1), true, Qt::EditRole);
         }
     });
     
-    QObject::connect(uncheckAllBtn, &QPushButton::clicked, [model]() {
+    QObject::connect(uncheckAllBtn, &QPushButton::clicked, &window, [model]() {
         for (int i = 0; i < model->rowCount(); ++i) {
             model->setData(model->index(i, 1), false, Qt::EditRole);
         }
