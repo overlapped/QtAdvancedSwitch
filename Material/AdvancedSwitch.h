@@ -164,7 +164,8 @@ protected:
     
     void updateHandleBounds();
     bool isPointOverHandle(const QPoint &point) const;
-    void snapToNearestState();
+    /// Притягивает ручку к ближайшему состоянию; возвращает true, если снаппинг сработал
+    bool snapToNearestState();
 
 private slots:
     void onAnimationFinished();
@@ -173,6 +174,8 @@ private slots:
 
 private:
     void setupAnimations();
+    void settleHandle();
+    void updateCursorForDragMode();
     void playSound(const QString &type);
     void triggerHapticFeedback(bool isDrag = false);
     QRectF getHandleRect() const;

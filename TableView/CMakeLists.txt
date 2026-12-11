@@ -28,5 +28,5 @@ target_link_libraries(AdvancedSwitchDelegateExample
 # Для Android вибрации (опционально)
 if(ANDROID)
     find_package(Qt5 AndroidExtras REQUIRED)
-    target_link_libraries(AdvancedSwitchExample Qt5::AndroidExtras)
+    target_link_libraries(AdvancedSwitchDelegateExample Qt5::AndroidExtras)
 endif()
