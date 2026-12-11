@@ -1,36 +1,266 @@
-# 🔥 Advanced Switch
+# QtAdvancedSwitch
 
-## Особенности
+[![C++17/20](https://img.shields.io/badge/C%2B%2B-17%2F20-blue.svg)](https://en.cppreference.com/w/cpp)
+[![Qt 5](https://img.shields.io/badge/Qt-5-41CD52.svg)](https://www.qt.io/)
+[![CMake 3.16+](https://img.shields.io/badge/CMake-3.16%2B-064F8C.svg)](https://cmake.org/)
+[![QtTest](https://img.shields.io/badge/tests-QtTest-25A162.svg)](#тестирование)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-- Полноценная анимационная система с сигналами о начале/окончании
-- Drag & Drop ручки мышкой
-- Звуковые эффекты с поддержкой кастомных звуков
-- Haptic feedback (вибрация) для мобильных платформ
-- Текстовые метки ON/OFF
-- Полная кастомизация цветов, размеров, скорости анимации
-- Hover эффекты и визуальная обратная связь
-- Адаптивный дизайн с корректной обработкой изменения размера
-- QML-подобный API с Q_PROPERTY для интеграции с QML
-- Пульсация при перетаскивании для тактильного отклика
-- Выбор режима Drag & Drop через QComboBox с 5 режимами
-- Настройка порога перетаскивания (Drag Threshold)
-- Настройки Precise режима:
-- Включение/выключение снаппинга
-- Порог снаппинга
+**QtAdvancedSwitch** — набор переключателей для Qt Widgets: лёгкий базовый виджет, реализация в стиле Material Design с ripple-эффектом и HiDPI-делегат для отображения логических значений в `QTableView`.
 
-## Features
+Все компоненты написаны на C++17, используют только Qt и не требуют сторонних зависимостей.
 
-- Smooth animations with configurable speed
-- 5 Drag & Drop modes with custom thresholds
-- Hover effects and visual feedback
-- Sound effects with custom sounds
-- Haptic feedback (vibration)
-- Full color customization
-- ON/OFF labels
-- Touch-friendly interface
-- Drag Modes:
-  - Disabled: Drag полностью отключен
-  - Instant: Мгновенное переключение при drag
-  - Threshold: Переключение после превышения порога
-  - Precise: Точное позиционирование со снаппингом
-  - Hybrid: Комбинация клика и drag (рекомендуется)"
+## Возможности
+
+- **Базовый `AdvancedSwitch`** — плавная анимация ручки и дорожки, текстовые метки ON/OFF, настраиваемые цвета, длительность анимации, hover-эффекты и корректная обработка изменения размера.
+- **Четыре активных режима перетаскивания** — `Instant`, `Threshold`, `Precise` и `Hybrid` (плюс `Disabled`), настраиваемые пороги drag и снаппинга.
+- **Material Design** — варианты оформления `Classic`, `Modern`, `Minimal` и `Gradient`, анимация Ripple, тень с настраиваемой высотой (elevation 0–24) и акцентные цвета.
+- **`AdvancedTableSwitchDelegate`** — делегат для `QTableView` с кэшированием отрисованных состояний и корректной работой на HiDPI-экранах (учёт `devicePixelRatio`).
+- **Обратная связь** — звуковые эффекты через `QSoundEffect`, тактильный отклик на мобильных платформах, сигналы о начале и завершении анимации и перетаскивания.
+- **Качество** — 30 тест-кейсов QtTest в двух наборах, Doxygen-документация и отдельная цель сборки `docs`.
+
+## Структура репозитория
+
+```text
+QtAdvancedSwitch/
+├── AdvancedSwitch.h / .cpp        # базовый переключатель
+├── main.cpp                       # демонстрационное приложение базового виджета
+├── CMakeLists.txt                 # сборка демо, тестов и документации
+├── Doxyfile                       # конфигурация Doxygen
+├── Material/
+│   ├── AdvancedSwitch.h / .cpp    # переключатель в стиле Material Design
+│   ├── main.cpp                   # демо с настройкой стиля, ripple и elevation
+│   └── CMakeLists.txt             # самостоятельный пример
+├── TableView/
+│   ├── AdvancedTableSwitchDelegate.h / .cpp  # HiDPI-делегат для QTableView
+│   ├── main.cpp                   # демо таблицы с переключателями
+│   └── CMakeLists.txt             # самостоятельный пример
+├── tests/
+│   ├── BasicSwitchTest.cpp        # тесты базового виджета (QtTest)
+│   └── MaterialSwitchTest.cpp     # тесты Material-виджета (QtTest)
+├── LICENSE
+└── README.md
+```
+
+> Каталоги `Material/` и `TableView/` — отдельные CMake-проекты с собственными демонстрационными приложениями. Корневой `CMakeLists.txt` собирает базовое демо, тесты и документацию.
+
+## Примеры использования
+
+### Базовый AdvancedSwitch
+
+```cpp
+#include <QApplication>
+#include <QDebug>
+#include <QVBoxLayout>
+#include "AdvancedSwitch.h"
+
+int main(int argc, char *argv[])
+{
+    QApplication app(argc, argv);
+
+    QWidget window;
+    auto *layout = new QVBoxLayout(&window);
+    auto *darkMode = new AdvancedSwitch(&window);
+
+    darkMode->setChecked(true);
+    darkMode->setShowLabels(true);
+    darkMode->setOnText("ON");
+    darkMode->setOffText("OFF");
+    darkMode->setDragMode(AdvancedSwitch::DragMode::Hybrid);
+    darkMode->setDragThreshold(10);
+    darkMode->setAnimationDuration(250);
+    darkMode->setTrackColorOn(QColor("#4CAF50"));
+    darkMode->setHandleColor(Qt::white);
+
+    QObject::connect(darkMode, &AdvancedSwitch::toggled, &window, [](bool checked) {
+        qDebug() << "Dark mode:" << checked;
+    });
+
+    layout->addWidget(darkMode, 0, Qt::AlignCenter);
+    window.resize(320, 160);
+    window.show();
+    return app.exec();
+}
+```
+
+### Material-вариант
+
+```cpp
+#include <QApplication>
+#include <QDebug>
+#include <QVBoxLayout>
+#include "AdvancedSwitch.h"   // Material/ добавлен в include-каталоги цели
+
+int main(int argc, char *argv[])
+{
+    QApplication app(argc, argv);
+
+    QWidget window;
+    auto *layout = new QVBoxLayout(&window);
+    auto *switchBtn = new AdvancedSwitch(&window);
+
+    switchBtn->setMaterialVariant(AdvancedSwitch::MaterialVariant::Modern);
+    switchBtn->setRippleEffect(true);
+    switchBtn->setElevation(6);
+    switchBtn->setMaterialAccentColor(QColor("#00BCD4"));
+    switchBtn->setShowLabels(false);
+    switchBtn->setDragMode(AdvancedSwitch::DragMode::Precise);
+    switchBtn->setSnapEnabled(true);
+    switchBtn->setSnapThreshold(15);
+
+    QObject::connect(switchBtn, &AdvancedSwitch::rippleFinished, &window, []() {
+        qDebug() << "Ripple animation finished";
+    });
+
+    layout->addWidget(switchBtn, 0, Qt::AlignCenter);
+    window.resize(320, 160);
+    window.show();
+    return app.exec();
+}
+```
+
+```cmake
+add_executable(material-demo main.cpp
+    Material/AdvancedSwitch.cpp
+    Material/AdvancedSwitch.h
+)
+target_include_directories(material-demo PRIVATE Material)
+target_link_libraries(material-demo PRIVATE Qt5::Widgets Qt5::Multimedia)
+```
+
+> ⚠️ Базовый и Material-классы называются одинаково — `AdvancedSwitch`. Не подключайте оба заголовка в одну цель: для Material-варианта добавьте в include-каталоги только `Material/`, а для базового — корень проекта.
+
+### Делегат для QTableView
+
+```cpp
+#include <QApplication>
+#include <QHeaderView>
+#include <QStandardItemModel>
+#include <QTableView>
+#include "AdvancedTableSwitchDelegate.h"
+
+int main(int argc, char *argv[])
+{
+    QApplication app(argc, argv);
+
+    QStandardItemModel model(3, 2);
+    model.setHorizontalHeaderLabels({"Setting", "Enabled"});
+
+    const QStringList names{"Dark Mode", "Notifications", "Auto-start"};
+    for (int row = 0; row < names.size(); ++row) {
+        model.setItem(row, 0, new QStandardItem(names.at(row)));
+
+        auto *item = new QStandardItem;
+        item->setData(row % 2 == 0, Qt::EditRole);
+        item->setFlags(item->flags() | Qt::ItemIsEditable);
+        model.setItem(row, 1, item);
+    }
+
+    QTableView table;
+    table.setModel(&model);
+    table.horizontalHeader()->setStretchLastSection(true);
+    table.setEditTriggers(QAbstractItemView::AllEditTriggers);
+
+    auto *delegate = new AdvancedTableSwitchDelegate(&table);
+    delegate->setDragMode(AdvancedSwitch::DragMode::Hybrid);
+    delegate->setMaterialVariant(AdvancedSwitch::MaterialVariant::Classic);
+    delegate->setShowLabels(false);
+    delegate->setSwitchSize(QSize(70, 32));
+    table.setItemDelegateForColumn(1, delegate);
+
+    table.resize(480, 220);
+    table.show();
+    return app.exec();
+}
+```
+
+```cmake
+add_executable(table-demo main.cpp
+    TableView/AdvancedTableSwitchDelegate.cpp
+    TableView/AdvancedTableSwitchDelegate.h
+    Material/AdvancedSwitch.cpp
+    Material/AdvancedSwitch.h
+)
+target_include_directories(table-demo PRIVATE Material TableView)
+target_link_libraries(table-demo PRIVATE Qt5::Widgets Qt5::Multimedia)
+```
+
+Делегат читает и записывает значение через `Qt::EditRole`, поэтому модель должна возвращать `bool` для этой роли.
+
+## Режимы перетаскивания
+
+| Режим | Поведение |
+| --- | --- |
+| `Disabled` | Перетаскивание отключено, работает только клик. |
+| `Instant` | Состояние переключается сразу при превышении порога drag. |
+| `Threshold` | Переключение происходит при отпускании, если порог был превышен. |
+| `Precise` | Ручка точно следует за курсором и снаппится к краям по порогу. |
+| `Hybrid` | Комбинация клика и перетаскивания (рекомендуемый режим). |
+
+## Требования
+
+- Компилятор с поддержкой **C++17** (GCC, Clang, MSVC).
+- **CMake 3.10+**.
+- **Qt 5** с модулями `Core`, `Widgets` и `Multimedia`; для тестов — `Test`.
+- Для документации: **Doxygen**; для графов вызовов — **Graphviz**.
+
+## Сборка и запуск
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --parallel
+
+./build/AdvancedSwitchExample
+```
+
+Если Qt установлен не в стандартный префикс, укажите путь к нему:
+
+```bash
+cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/5.15.2/gcc_64
+```
+
+Тесты включены по умолчанию. Чтобы собрать только демо, используйте `-DBUILD_TESTING=OFF`.
+
+Отдельные демонстрационные проекты:
+
+```bash
+# Material Design
+cmake -S Material -B build-material -DCMAKE_BUILD_TYPE=Release
+cmake --build build-material --parallel
+./build-material/AdvancedSwitchUltimate
+
+# QTableView
+cmake -S TableView -B build-table -DCMAKE_BUILD_TYPE=Release
+cmake --build build-table --parallel
+./build-table/AdvancedSwitchDelegateExample
+```
+
+## Тестирование
+
+В проекте два набора QtTest — `BasicSwitchTest` и `MaterialSwitchTest` (всего 30 тест-кейсов). Проверяются начальное состояние, клики, все режимы drag, снаппинг, анимации, ripple-эффект и пересчёт позиции ручки при изменении размера.
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+CMake автоматически выставляет `QT_QPA_PLATFORM=offscreen`, поэтому тесты работают без графического окружения и подходят для CI. Отдельный набор можно запустить вручную:
+
+```bash
+./build/BasicSwitchTest
+./build/MaterialSwitchTest
+```
+
+## Документация
+
+Doxygen-документация генерируется в `build/docs/html`:
+
+```bash
+cmake --build build --target docs
+xdg-open build/docs/html/index.html
+```
+
+Цель `docs` создаётся только при найденном Doxygen. Конфигурация `Doxyfile` включает HTML с деревом навигации, просмотр исходников и графы вызовов; каталоги `build/` и `tests/` исключены.
+
+## Лицензия
+
+Проект распространяется по лицензии [MIT](LICENSE). © 2026 Alexey Serebryakoff.
