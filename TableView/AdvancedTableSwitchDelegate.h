@@ -3,6 +3,7 @@
 
 #include <QStyledItemDelegate>
 #include <QHash>
+#include <QPointer>
 #include <QPixmap>
 #include "AdvancedSwitch.h"
 
@@ -45,13 +46,15 @@ private slots:
     void commitAndCloseEditor();
 
 private:
-    QPixmap drawSwitch(bool checked) const;
+    QPixmap drawSwitch(bool checked, qreal devicePixelRatio) const;
     
     AdvancedSwitch::DragMode m_dragMode;
     AdvancedSwitch::MaterialVariant m_materialVariant;
     bool m_showLabels;
     QSize m_switchSize;
-    mutable QHash<const QWidget*, AdvancedSwitch*> m_editors;
+    // Ключ — только идентификатор редактора (не разыменовывается),
+    // значение обёрнуто в QPointer, так как редакторами владеет view.
+    mutable QHash<const QWidget*, QPointer<AdvancedSwitch>> m_editors;
     mutable QHash<bool, QPixmap> m_cachedPixmaps;  // Кэш для отрисованных переключателей
 };
 

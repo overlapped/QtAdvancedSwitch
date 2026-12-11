@@ -49,7 +49,7 @@ QWidget *AdvancedTableSwitchDelegate::createEditor(QWidget *parent, const QStyle
     connect(switchBtn, &AdvancedSwitch::toggled, 
             this, &AdvancedTableSwitchDelegate::commitAndCloseEditor);
     
-    const_cast<QHash<const QWidget*, AdvancedSwitch*>&>(m_editors)[switchBtn] = switchBtn;
+    m_editors.insert(switchBtn, switchBtn);
     
     return switchBtn;
 }
@@ -83,9 +83,14 @@ void AdvancedTableSwitchDelegate::updateEditorGeometry(QWidget *editor, const QS
     editor->setGeometry(x, y, editor->width(), editor->height());
 }
 
-QPixmap AdvancedTableSwitchDelegate::drawSwitch(bool checked) const
+QPixmap AdvancedTableSwitchDelegate::drawSwitch(bool checked, qreal devicePixelRatio) const
 {
-    QPixmap pixmap(m_switchSize);
+    // Рисуем в физических пикселях, чтобы переключатель оставался чётким на HiDPI-экранах.
+    // QPainter учитывает devicePixelRatio pixmap, поэтому дальнейшие координаты — логические.
+    const QSize pixmapSize(qRound(m_switchSize.width() * devicePixelRatio),
+                           qRound(m_switchSize.height() * devicePixelRatio));
+    QPixmap pixmap(pixmapSize);
+    pixmap.setDevicePixelRatio(devicePixelRatio);
     pixmap.fill(Qt::transparent);
     
     QPainter painter(&pixmap);
@@ -192,19 +197,28 @@ void AdvancedTableSwitchDelegate::paint(QPainter *painter, const QStyleOptionVie
     // Получаем значение из модели
     bool checked = index.data(Qt::EditRole).toBool();
     
+    // Учитываем devicePixelRatio поверхности отрисовки: на экранах с разным
+    // масштабом кэш должен быть перерисован в физических пикселях.
+    const QPaintDevice *paintDevice = painter->device();
+    const qreal devicePixelRatio = paintDevice
+        ? paintDevice->devicePixelRatioF()
+        : qApp->devicePixelRatio();
+
     // Получаем или создаем pixmap для текущего состояния
-    QPixmap pixmap;
-    if (m_cachedPixmaps.contains(checked)) {
-        pixmap = m_cachedPixmaps[checked];
-    } else {
-        pixmap = drawSwitch(checked);
-        const_cast<AdvancedTableSwitchDelegate*>(this)->m_cachedPixmaps[checked] = pixmap;
+    QPixmap pixmap = m_cachedPixmaps.value(checked);
+    if (pixmap.isNull()
+        || !qFuzzyCompare(pixmap.devicePixelRatio(), devicePixelRatio)) {
+        pixmap = drawSwitch(checked, devicePixelRatio);
+        m_cachedPixmaps[checked] = pixmap;
     }
     
-    // Центрируем и рисуем pixmap в ячейке
+    // Центрируем и рисуем pixmap в ячейке; drawPixmap использует
+    // логический размер pixmap (физический размер / devicePixelRatio).
+    const QSize logicalSize(qRound(pixmap.width() / pixmap.devicePixelRatio()),
+                            qRound(pixmap.height() / pixmap.devicePixelRatio()));
     QRect rect = option.rect;
-    int x = rect.x() + (rect.width() - pixmap.width()) / 2;
-    int y = rect.y() + (rect.height() - pixmap.height()) / 2;
+    int x = rect.x() + (rect.width() - logicalSize.width()) / 2;
+    int y = rect.y() + (rect.height() - logicalSize.height()) / 2;
     
     painter->drawPixmap(x, y, pixmap);
 }

@@ -335,7 +335,7 @@ int main(int argc, char *argv[]) {
     
     // Подключаем сигналы основного переключателя
     QObject::connect(premiumSwitch, &AdvancedSwitch::toggled, 
-                     [statusLabel, updateLog](bool checked) {
+                     &window, [statusLabel, updateLog](bool checked) {
                          statusLabel->setText(checked ? "STATUS: ACTIVE ✓" : "STATUS: INACTIVE ✗");
                          statusLabel->setStyleSheet(QString(
                              "font-size: 20px; font-weight: bold; margin: 15px; color: %1;")
@@ -344,38 +344,38 @@ int main(int argc, char *argv[]) {
                      });
     
     QObject::connect(premiumSwitch, &AdvancedSwitch::animationStarted,
-                     [updateLog]() { updateLog("Animation started"); });
+                     &window, [updateLog]() { updateLog("Animation started"); });
     
     QObject::connect(premiumSwitch, &AdvancedSwitch::animationFinished,
-                     [updateLog]() { updateLog("Animation finished"); });
+                     &window, [updateLog]() { updateLog("Animation finished"); });
     
     QObject::connect(premiumSwitch, &AdvancedSwitch::dragStarted,
-                     [updateLog]() { updateLog("🚀 Drag started"); });
+                     &window, [updateLog]() { updateLog("🚀 Drag started"); });
     
     QObject::connect(premiumSwitch, &AdvancedSwitch::dragMoved,
-                     [updateLog](int delta, qreal pos) {
+                     &window, [updateLog](int delta, qreal pos) {
                          updateLog(QString("📐 Drag moved - delta: %1, pos: %2").arg(delta).arg(pos, 0, 'f', 0));
                      });
     
     QObject::connect(premiumSwitch, &AdvancedSwitch::dragEnded,
-                     [updateLog](bool snapped, bool finalState) {
+                     &window, [updateLog](bool snapped, bool finalState) {
                          updateLog(QString("🏁 Drag ended - snapped: %1, final: %2")
                                   .arg(snapped ? "yes" : "no")
                                   .arg(finalState ? "ON" : "OFF"));
                      });
     
     QObject::connect(premiumSwitch, &AdvancedSwitch::dragThresholdReached,
-                     [updateLog]() { updateLog("⚡ Drag threshold reached!"); });
+                     &window, [updateLog]() { updateLog("⚡ Drag threshold reached!"); });
     
     QObject::connect(premiumSwitch, &AdvancedSwitch::rippleStarted,
-                     [updateLog]() { updateLog("🌊 Ripple animation started"); });
+                     &window, [updateLog]() { updateLog("🌊 Ripple animation started"); });
     
     QObject::connect(premiumSwitch, &AdvancedSwitch::rippleFinished,
-                     [updateLog]() { updateLog("✨ Ripple animation finished"); });
+                     &window, [updateLog]() { updateLog("✨ Ripple animation finished"); });
     
     // Подключаем настройки внешнего вида
     QObject::connect(colorOnBtn, &QPushButton::clicked, 
-                     [premiumSwitch, updateLog]() {
+                     &window, [premiumSwitch, updateLog]() {
                          QColor color = QColorDialog::getColor(
                              premiumSwitch->trackColorOn(),
                              nullptr,
@@ -388,7 +388,7 @@ int main(int argc, char *argv[]) {
                      });
     
     QObject::connect(colorOffBtn, &QPushButton::clicked, 
-                     [premiumSwitch, updateLog]() {
+                     &window, [premiumSwitch, updateLog]() {
                          QColor color = QColorDialog::getColor(
                              premiumSwitch->trackColorOff(),
                              nullptr,
@@ -401,7 +401,7 @@ int main(int argc, char *argv[]) {
                      });
     
     QObject::connect(colorHandleBtn, &QPushButton::clicked, 
-                     [premiumSwitch, updateLog]() {
+                     &window, [premiumSwitch, updateLog]() {
                          QColor color = QColorDialog::getColor(
                              premiumSwitch->handleColor(),
                              nullptr,
@@ -414,33 +414,33 @@ int main(int argc, char *argv[]) {
                      });
     
     QObject::connect(speedSlider, &QSlider::valueChanged, 
-                     [premiumSwitch, speedValue, updateLog](int value) {
+                     &window, [premiumSwitch, speedValue, updateLog](int value) {
                          premiumSwitch->setAnimationDuration(value);
                          speedValue->setText(QString::number(value) + "ms");
                          updateLog(QString("Animation speed set to: %1ms").arg(value));
                      });
     
     QObject::connect(widthSpin, QOverload<int>::of(&QSpinBox::valueChanged),
-                     [premiumSwitch, heightSpin, updateLog](int width) {
+                     &window, [premiumSwitch, heightSpin, updateLog](int width) {
                          premiumSwitch->setFixedSize(width, heightSpin->value());
                          updateLog(QString("Size changed to: %1x%2").arg(width).arg(heightSpin->value()));
                      });
     
     QObject::connect(heightSpin, QOverload<int>::of(&QSpinBox::valueChanged),
-                     [premiumSwitch, widthSpin, updateLog](int height) {
+                     &window, [premiumSwitch, widthSpin, updateLog](int height) {
                          premiumSwitch->setFixedSize(widthSpin->value(), height);
                          updateLog(QString("Size changed to: %1x%2").arg(widthSpin->value()).arg(height));
                      });
     
     QObject::connect(showLabelsCheck, &QCheckBox::toggled,
-                     [premiumSwitch, updateLog](bool checked) {
+                     &window, [premiumSwitch, updateLog](bool checked) {
                          premiumSwitch->setShowLabels(checked);
                          updateLog(QString("Labels %1").arg(checked ? "shown" : "hidden"));
                      });
     
     // Подключаем Drag & Drop настройки
     QObject::connect(dragModeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
-                     [premiumSwitch, dragModeCombo, dragInfoLabel, preciseGroup, updateLog](int index) {
+                     &window, [premiumSwitch, dragModeCombo, dragInfoLabel, preciseGroup, updateLog](int index) {
                          AdvancedSwitch::DragMode mode = static_cast<AdvancedSwitch::DragMode>(
                              dragModeCombo->itemData(index).toInt()
                          );
@@ -461,26 +461,26 @@ int main(int argc, char *argv[]) {
                      });
     
     QObject::connect(thresholdSpin, QOverload<int>::of(&QSpinBox::valueChanged),
-                     [premiumSwitch, updateLog](int value) {
+                     &window, [premiumSwitch, updateLog](int value) {
                          premiumSwitch->setDragThreshold(value);
                          updateLog(QString("Drag threshold set to: %1px").arg(value));
                      });
     
     QObject::connect(snapCheck, &QCheckBox::toggled,
-                     [premiumSwitch, updateLog](bool checked) {
+                     &window, [premiumSwitch, updateLog](bool checked) {
                          premiumSwitch->setSnapEnabled(checked);
                          updateLog(QString("Snap %1").arg(checked ? "enabled" : "disabled"));
                      });
     
     QObject::connect(snapThresholdSpin, QOverload<int>::of(&QSpinBox::valueChanged),
-                     [premiumSwitch, updateLog](int value) {
+                     &window, [premiumSwitch, updateLog](int value) {
                          premiumSwitch->setSnapThreshold(value);
                          updateLog(QString("Snap threshold set to: %1px").arg(value));
                      });
     
     // Подключаем Material Design настройки
     QObject::connect(variantCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
-                     [premiumSwitch, variantCombo, materialInfoLabel, updateLog](int index) {
+                     &window, [premiumSwitch, variantCombo, materialInfoLabel, updateLog](int index) {
                          AdvancedSwitch::MaterialVariant variant = static_cast<AdvancedSwitch::MaterialVariant>(
                              variantCombo->itemData(index).toInt()
                          );
@@ -498,20 +498,20 @@ int main(int argc, char *argv[]) {
                      });
     
     QObject::connect(rippleCheck, &QCheckBox::toggled,
-                     [premiumSwitch, updateLog](bool checked) {
+                     &window, [premiumSwitch, updateLog](bool checked) {
                          premiumSwitch->setRippleEffect(checked);
                          updateLog(QString("Ripple effect %1").arg(checked ? "enabled" : "disabled"));
                      });
     
     QObject::connect(elevationSlider, &QSlider::valueChanged,
-                     [premiumSwitch, elevationValue, updateLog](int value) {
+                     &window, [premiumSwitch, elevationValue, updateLog](int value) {
                          premiumSwitch->setElevation(value);
                          elevationValue->setText(QString::number(value));
                          updateLog(QString("Elevation set to: %1").arg(value));
                      });
     
     QObject::connect(accentColorBtn, &QPushButton::clicked,
-                     [premiumSwitch, updateLog]() {
+                     &window, [premiumSwitch, updateLog]() {
                          QColor color = QColorDialog::getColor(
                              premiumSwitch->trackColorOn(),
                              nullptr,
@@ -525,14 +525,14 @@ int main(int argc, char *argv[]) {
     
     // Звуковые настройки
     QObject::connect(soundCheck, &QCheckBox::toggled,
-                     [premiumSwitch, loadSoundBtn, updateLog](bool checked) {
+                     &window, [premiumSwitch, loadSoundBtn, updateLog](bool checked) {
                          premiumSwitch->setSoundEnabled(checked);
                          loadSoundBtn->setEnabled(checked);
                          updateLog(QString("Sound effects %1").arg(checked ? "enabled" : "disabled"));
                      });
     
     QObject::connect(volumeSlider, &QSlider::valueChanged,
-                     [premiumSwitch, volumeValue, updateLog](int value) {
+                     &window, [premiumSwitch, volumeValue, updateLog](int value) {
                          float volume = value / 100.0f;
                          premiumSwitch->setSoundVolume(volume);
                          volumeValue->setText(QString::number(value) + "%");
@@ -540,7 +540,7 @@ int main(int argc, char *argv[]) {
                      });
     
     QObject::connect(loadSoundBtn, &QPushButton::clicked,
-                     [premiumSwitch, updateLog]() {
+                     &window, [premiumSwitch, updateLog]() {
                          QString filePath = QFileDialog::getOpenFileName(
                              nullptr,
                              "Select Sound File",
@@ -555,20 +555,20 @@ int main(int argc, char *argv[]) {
     
     // Haptic настройки
     QObject::connect(hapticCheck, &QCheckBox::toggled,
-                     [premiumSwitch, dragHapticCheck, updateLog](bool checked) {
+                     &window, [premiumSwitch, dragHapticCheck, updateLog](bool checked) {
                          premiumSwitch->setHapticFeedbackEnabled(checked);
                          dragHapticCheck->setEnabled(checked);
                          updateLog(QString("Haptic feedback %1").arg(checked ? "enabled" : "disabled"));
                      });
     
     QObject::connect(dragHapticCheck, &QCheckBox::toggled,
-                     [premiumSwitch, updateLog](bool checked) {
+                     &window, [premiumSwitch, updateLog](bool checked) {
                          premiumSwitch->setDragHapticEnabled(checked);
                          updateLog(QString("Drag haptic %1").arg(checked ? "enabled" : "disabled"));
                      });
     
     QObject::connect(clearLogBtn, &QPushButton::clicked,
-                     [debugLog]() {
+                     &window, [debugLog]() {
                          debugLog->setText("Ready");
                      });
     
