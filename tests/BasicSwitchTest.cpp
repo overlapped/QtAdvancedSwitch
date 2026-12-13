@@ -90,6 +90,9 @@ private slots:
     void preciseDragTooFarFromEdgeReturnsHandle();
 
     void resizeRecalculatesHandlePosition();
+
+    void testLabelsSetters();
+    void testDragSignals();
 };
 
 void BasicSwitchTest::initialState()
@@ -480,6 +483,55 @@ void BasicSwitchTest::resizeRecalculatesHandlePosition()
 
     switchWidget.setChecked(true, false);
     QCOMPARE(handlePos(switchWidget), 140.0 - HANDLE_SIZE - HANDLE_MARGIN);
+}
+
+void BasicSwitchTest::testLabelsSetters()
+{
+    AdvancedSwitch switchWidget;
+
+    // Проверяем setShowLabels
+    switchWidget.setShowLabels(false);
+    QVERIFY(!switchWidget.showLabels());
+    QCOMPARE(switchWidget.onText(), QStringLiteral("ON"));
+    QCOMPARE(switchWidget.offText(), QStringLiteral("OFF"));
+
+    switchWidget.setShowLabels(true);
+    QVERIFY(switchWidget.showLabels());
+
+    // Проверяем setOnText
+    switchWidget.setOnText(QStringLiteral("ВКЛ"));
+    QCOMPARE(switchWidget.onText(), QStringLiteral("ВКЛ"));
+
+    // Проверяем setOffText
+    switchWidget.setOffText(QStringLiteral("ВЫКЛ"));
+    QCOMPARE(switchWidget.offText(), QStringLiteral("ВЫКЛ"));
+}
+
+void BasicSwitchTest::testDragSignals()
+{
+    AdvancedSwitch switchWidget;
+    switchWidget.setChecked(false, false);
+    switchWidget.setDragMode(AdvancedSwitch::DragMode::Hybrid);
+
+    QSignalSpy dragStartedSpy(&switchWidget, &AdvancedSwitch::dragStarted);
+    QSignalSpy dragMovedSpy(&switchWidget, &AdvancedSwitch::dragMoved);
+    QSignalSpy dragEndedSpy(&switchWidget, &AdvancedSwitch::dragEnded);
+
+    QWindow *window = showSwitch(switchWidget);
+    QVERIFY(window);
+
+    const QPoint start = toWindowPos(switchWidget, handleCenter(switchWidget));
+    const QPoint finish = start + QPoint(22, 0);
+
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, start);
+    QCOMPARE(dragStartedSpy.count(), 0);
+
+    QTest::mouseMove(window, finish);
+    QCOMPARE(dragStartedSpy.count(), 1);
+    QVERIFY(dragMovedSpy.count() >= 1);
+
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, finish);
+    QCOMPARE(dragEndedSpy.count(), 1);
 }
 
 QTEST_MAIN(BasicSwitchTest)
