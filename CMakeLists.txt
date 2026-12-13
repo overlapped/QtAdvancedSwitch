@@ -75,6 +75,30 @@ if(BUILD_TESTING)
     set_tests_properties(MaterialSwitchTest PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     )
+
+    # Тесты делегата таблицы (использует AdvancedSwitch из Material/)
+    add_executable(TableViewDelegateTest
+        tests/TableViewDelegateTest.cpp
+        TableView/AdvancedTableSwitchDelegate.cpp
+        TableView/AdvancedTableSwitchDelegate.h
+        Material/AdvancedSwitch.cpp
+        Material/AdvancedSwitch.h
+    )
+    target_include_directories(TableViewDelegateTest PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/Material
+        ${CMAKE_CURRENT_SOURCE_DIR}/TableView
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+    target_link_libraries(TableViewDelegateTest PRIVATE
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Core
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Widgets
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Multimedia
+        ${ADVANCED_SWITCH_QT_PACKAGE}::Test
+    )
+    add_test(NAME TableViewDelegateTest COMMAND TableViewDelegateTest)
+    set_tests_properties(TableViewDelegateTest PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    )
 endif()
 
 # Документация (Doxygen)
