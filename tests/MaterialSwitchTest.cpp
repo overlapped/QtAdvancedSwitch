@@ -9,6 +9,7 @@
 #include <QtTest>
 #include <QSignalSpy>
 #include <QWindow>
+#include <QColor>
 
 #include "AdvancedSwitch.h"
 
@@ -93,6 +94,11 @@ private slots:
 
     void rippleAnimationFinishesAfterClick();
     void rippleEffectDisabledDoesNotStart();
+
+    void materialVariantSwitching();
+    void elevationAndAccentColors();
+    void rippleRadiusOpacitySetters();
+    void materialSizeHintMinimumSizeHint();
 };
 
 void MaterialSwitchTest::initialState()
@@ -519,6 +525,78 @@ void MaterialSwitchTest::rippleEffectDisabledDoesNotStart()
     QCOMPARE(startedSpy.count(), 0);
     QCOMPARE(finishedSpy.count(), 0);
     QVERIFY(switchWidget.isChecked());
+}
+
+void MaterialSwitchTest::materialVariantSwitching()
+{
+    AdvancedSwitch switchWidget;
+
+    QCOMPARE(switchWidget.materialVariant(), AdvancedSwitch::MaterialVariant::Classic);
+
+    switchWidget.setMaterialVariant(AdvancedSwitch::MaterialVariant::Modern);
+    QCOMPARE(switchWidget.materialVariant(), AdvancedSwitch::MaterialVariant::Modern);
+    QCOMPARE(switchWidget.trackColorOn(), QColor(76, 175, 80));
+
+    switchWidget.setMaterialVariant(AdvancedSwitch::MaterialVariant::Minimal);
+    QCOMPARE(switchWidget.materialVariant(), AdvancedSwitch::MaterialVariant::Minimal);
+
+    switchWidget.setMaterialVariant(AdvancedSwitch::MaterialVariant::Gradient);
+    QCOMPARE(switchWidget.materialVariant(), AdvancedSwitch::MaterialVariant::Gradient);
+
+    // Возврат к Classic.
+    switchWidget.setMaterialVariant(AdvancedSwitch::MaterialVariant::Classic);
+    QCOMPARE(switchWidget.materialVariant(), AdvancedSwitch::MaterialVariant::Classic);
+    QCOMPARE(switchWidget.trackColorOn(), QColor(33, 150, 243));
+}
+
+void MaterialSwitchTest::elevationAndAccentColors()
+{
+    AdvancedSwitch switchWidget;
+
+    QCOMPARE(switchWidget.elevation(), 4);
+
+    switchWidget.setElevation(0);
+    QCOMPARE(switchWidget.elevation(), 0);
+
+    switchWidget.setElevation(24);
+    QCOMPARE(switchWidget.elevation(), 24);
+
+    // Значения вне диапазона [0, 24] ограничиваются.
+    switchWidget.setElevation(-5);
+    QCOMPARE(switchWidget.elevation(), 0);
+
+    switchWidget.setElevation(100);
+    QCOMPARE(switchWidget.elevation(), 24);
+
+    // Акцентный цвет применяется к trackColorOn в варианте Classic.
+    QColor accent(200, 50, 50);
+    switchWidget.setMaterialAccentColor(accent);
+    QCOMPARE(switchWidget.trackColorOn(), accent);
+
+    // setMaterialDisabledColor не должен падать и сохраняет цвет.
+    QColor disabledColor(100, 100, 100);
+    switchWidget.setMaterialDisabledColor(disabledColor);
+}
+
+void MaterialSwitchTest::rippleRadiusOpacitySetters()
+{
+    AdvancedSwitch switchWidget;
+
+    QCOMPARE(switchWidget.rippleRadius(), 0.0);
+    QCOMPARE(switchWidget.rippleOpacity(), 0.0);
+
+    switchWidget.setRippleRadius(50.0);
+    QCOMPARE(switchWidget.rippleRadius(), 50.0);
+
+    switchWidget.setRippleOpacity(0.5);
+    QCOMPARE(switchWidget.rippleOpacity(), 0.5);
+}
+
+void MaterialSwitchTest::materialSizeHintMinimumSizeHint()
+{
+    AdvancedSwitch switchWidget;
+    QCOMPARE(switchWidget.sizeHint(), QSize(70, 36));
+    QCOMPARE(switchWidget.minimumSizeHint(), QSize(50, 26));
 }
 
 QTEST_MAIN(MaterialSwitchTest)

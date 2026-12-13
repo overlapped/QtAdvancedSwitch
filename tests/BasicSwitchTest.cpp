@@ -9,6 +9,8 @@
 #include <QtTest>
 #include <QSignalSpy>
 #include <QWindow>
+#include <QCoreApplication>
+#include <QEvent>
 
 #include "AdvancedSwitch.h"
 
@@ -93,6 +95,16 @@ private slots:
 
     void testLabelsSetters();
     void testDragSignals();
+
+    void dragModeDisabled();
+    void setCheckedSameStateNoOp();
+    void dragThresholdAndSnapSetters();
+    void colorsAndAnimationDurationSetters();
+    void soundAndHaptic();
+    void enterLeaveHover();
+    void paintDuringDrag();
+    void resizeDuringAnimation();
+    void sizeHintMinimumSizeHint();
 };
 
 void BasicSwitchTest::initialState()
@@ -532,6 +544,195 @@ void BasicSwitchTest::testDragSignals()
 
     QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, finish);
     QCOMPARE(dragEndedSpy.count(), 1);
+}
+
+void BasicSwitchTest::dragModeDisabled()
+{
+    AdvancedSwitch switchWidget;
+    switchWidget.setDragMode(AdvancedSwitch::DragMode::Disabled);
+
+    QSignalSpy toggledSpy(&switchWidget, &AdvancedSwitch::toggled);
+    QSignalSpy clickedSpy(&switchWidget, &AdvancedSwitch::clicked);
+    QSignalSpy dragStartedSpy(&switchWidget, &AdvancedSwitch::dragStarted);
+    QSignalSpy dragMovedSpy(&switchWidget, &AdvancedSwitch::dragMoved);
+    QSignalSpy dragEndedSpy(&switchWidget, &AdvancedSwitch::dragEnded);
+
+    QVERIFY(!switchWidget.isDraggable());
+
+    // Клик в режиме Disabled не должен ничего переключать.
+    QTest::mouseClick(&switchWidget, Qt::LeftButton, Qt::NoModifier,
+                      QPoint(WIDGET_WIDTH - 15, MIDDLE_Y));
+
+    QVERIFY(switchWidget.isChecked()); // состояние не изменилось (по умолчанию true)
+    QCOMPARE(toggledSpy.count(), 0);
+    QCOMPARE(clickedSpy.count(), 0);
+    QCOMPARE(dragStartedSpy.count(), 0);
+    QCOMPARE(dragMovedSpy.count(), 0);
+    QCOMPARE(dragEndedSpy.count(), 0);
+}
+
+void BasicSwitchTest::setCheckedSameStateNoOp()
+{
+    AdvancedSwitch switchWidget; // checked = true
+
+    QSignalSpy toggledSpy(&switchWidget, &AdvancedSwitch::toggled);
+    QSignalSpy startedSpy(&switchWidget, &AdvancedSwitch::animationStarted);
+
+    // Повторная установка того же состояния не должна ничего делать.
+    switchWidget.setChecked(true, true);
+    switchWidget.setChecked(true, false);
+
+    QCOMPARE(toggledSpy.count(), 0);
+    QCOMPARE(startedSpy.count(), 0);
+    QVERIFY(switchWidget.isChecked());
+    QCOMPARE(handlePos(switchWidget), MAX_HANDLE_POS);
+}
+
+void BasicSwitchTest::dragThresholdAndSnapSetters()
+{
+    AdvancedSwitch switchWidget;
+
+    // Значения меньше 5 приводятся к 5.
+    switchWidget.setDragThreshold(3);
+    QCOMPARE(switchWidget.dragThreshold(), 5);
+
+    switchWidget.setDragThreshold(20);
+    QCOMPARE(switchWidget.dragThreshold(), 20);
+
+    switchWidget.setSnapThreshold(2);
+    QCOMPARE(switchWidget.snapThreshold(), 5);
+
+    switchWidget.setSnapThreshold(30);
+    QCOMPARE(switchWidget.snapThreshold(), 30);
+
+    // setSnapEnabled / isSnapEnabled.
+    QVERIFY(switchWidget.isSnapEnabled());
+    switchWidget.setSnapEnabled(false);
+    QVERIFY(!switchWidget.isSnapEnabled());
+    switchWidget.setSnapEnabled(true);
+    QVERIFY(switchWidget.isSnapEnabled());
+}
+
+void BasicSwitchTest::colorsAndAnimationDurationSetters()
+{
+    AdvancedSwitch switchWidget;
+
+    QColor red(255, 0, 0);
+    QColor green(0, 255, 0);
+    QColor blue(0, 0, 255);
+
+    switchWidget.setTrackColorOn(red);
+    QCOMPARE(switchWidget.trackColorOn(), red);
+
+    switchWidget.setTrackColorOff(green);
+    QCOMPARE(switchWidget.trackColorOff(), green);
+
+    switchWidget.setHandleColor(blue);
+    QCOMPARE(switchWidget.handleColor(), blue);
+
+    switchWidget.setAnimationDuration(500);
+    QCOMPARE(switchWidget.animationDuration(), 500);
+
+    switchWidget.setAnimationDuration(100);
+    QCOMPARE(switchWidget.animationDuration(), 100);
+}
+
+void BasicSwitchTest::soundAndHaptic()
+{
+    AdvancedSwitch switchWidget;
+
+    QVERIFY(!switchWidget.isSoundEnabled());
+    QVERIFY(!switchWidget.isHapticFeedbackEnabled());
+    QVERIFY(switchWidget.isDragHapticEnabled()); // по умолчанию включено
+
+    switchWidget.setSoundEnabled(true);
+    QVERIFY(switchWidget.isSoundEnabled());
+
+    switchWidget.setSoundVolume(0.8f);
+    QCOMPARE(switchWidget.soundVolume(), 0.8f);
+
+    // Громкость ограничивается диапазоном [0.0, 1.0].
+    switchWidget.setSoundVolume(1.5f);
+    QCOMPARE(switchWidget.soundVolume(), 1.0f);
+
+    switchWidget.setSoundVolume(-0.5f);
+    QCOMPARE(switchWidget.soundVolume(), 0.0f);
+
+    switchWidget.setHapticFeedbackEnabled(true);
+    QVERIFY(switchWidget.isHapticFeedbackEnabled());
+
+    switchWidget.setDragHapticEnabled(false);
+    QVERIFY(!switchWidget.isDragHapticEnabled());
+}
+
+void BasicSwitchTest::enterLeaveHover()
+{
+    AdvancedSwitch switchWidget;
+    switchWidget.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&switchWidget));
+
+    // Enter/leave события не должны ломать виджет и не меняют состояние.
+    QCoreApplication::sendEvent(&switchWidget, new QEvent(QEvent::Enter));
+    QVERIFY(switchWidget.isChecked());
+    QCOMPARE(handlePos(switchWidget), MAX_HANDLE_POS);
+
+    QCoreApplication::sendEvent(&switchWidget, new QEvent(QEvent::Leave));
+    QVERIFY(switchWidget.isChecked());
+    QCOMPARE(handlePos(switchWidget), MAX_HANDLE_POS);
+}
+
+void BasicSwitchTest::paintDuringDrag()
+{
+    AdvancedSwitch switchWidget;
+    switchWidget.setChecked(false, false);
+    switchWidget.setDragMode(AdvancedSwitch::DragMode::Threshold);
+
+    QWindow *window = showSwitch(switchWidget);
+    QVERIFY(window);
+
+    const QPoint start = toWindowPos(switchWidget, handleCenter(switchWidget));
+    const QPoint finish = start + QPoint(20, 0); // перемещаем ручку вправо
+
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, start);
+    QTest::mouseMove(window, finish);
+
+    // Во время перетаскивания ручка перемещается в пределах границ.
+    QVERIFY(handlePos(switchWidget) > MIN_HANDLE_POS);
+    QVERIFY(handlePos(switchWidget) <= MAX_HANDLE_POS);
+
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, finish);
+}
+
+void BasicSwitchTest::resizeDuringAnimation()
+{
+    AdvancedSwitch switchWidget;
+    switchWidget.setMinimumSize(0, 0);
+    switchWidget.setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    switchWidget.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&switchWidget));
+
+    // Запускаем анимацию переключения.
+    switchWidget.setChecked(false);
+
+    // Пока анимация läuft, меняем размер виджета.
+    switchWidget.resize(120, WIDGET_HEIGHT);
+    QTRY_COMPARE(switchWidget.width(), 120);
+
+    // Ручка должна оставаться в допустимых границах нового размера.
+    const qreal maxPos = 120.0 - HANDLE_SIZE - HANDLE_MARGIN;
+    QVERIFY(handlePos(switchWidget) >= MIN_HANDLE_POS);
+    QVERIFY(handlePos(switchWidget) <= maxPos);
+
+    // Дожидаемся окончания анимации.
+    QSignalSpy finishedSpy(&switchWidget, &AdvancedSwitch::animationFinished);
+    QVERIFY(finishedSpy.wait(2000));
+}
+
+void BasicSwitchTest::sizeHintMinimumSizeHint()
+{
+    AdvancedSwitch switchWidget;
+    QCOMPARE(switchWidget.sizeHint(), QSize(60, 32));
+    QCOMPARE(switchWidget.minimumSizeHint(), QSize(50, 26));
 }
 
 QTEST_MAIN(BasicSwitchTest)
