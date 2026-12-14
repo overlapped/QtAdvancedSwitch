@@ -1,6 +1,6 @@
 # QtAdvancedSwitch
 
-[![C++17/20](https://img.shields.io/badge/C%2B%2B-17%2F20-blue.svg)](https://en.cppreference.com/w/cpp)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://en.cppreference.com/w/cpp)
 [![Qt 5](https://img.shields.io/badge/Qt-5-41CD52.svg)](https://www.qt.io/)
 [![CMake 3.16+](https://img.shields.io/badge/CMake-3.16%2B-064F8C.svg)](https://cmake.org/)
 [![QtTest](https://img.shields.io/badge/tests-QtTest-25A162.svg)](#тестирование)
@@ -8,7 +8,7 @@
 
 **QtAdvancedSwitch** — набор переключателей для Qt Widgets: лёгкий базовый виджет, реализация в стиле Material Design с ripple-эффектом и HiDPI-делегат для отображения логических значений в `QTableView`.
 
-Все компоненты написаны на C++17, используют только Qt и не требуют сторонних зависимостей.
+Все компоненты написаны на C++20, используют только Qt и не требуют сторонних зависимостей.
 
 ![Screenshot](docs/screenshots/screenshot.png)
 
@@ -19,16 +19,18 @@
 - **Material Design** — варианты оформления `Classic`, `Modern`, `Minimal` и `Gradient`, анимация Ripple, тень с настраиваемой высотой (elevation 0–24) и акцентные цвета.
 - **`AdvancedTableSwitchDelegate`** — делегат для `QTableView` с кэшированием отрисованных состояний и корректной работой на HiDPI-экранах (учёт `devicePixelRatio`).
 - **Обратная связь** — звуковые эффекты через `QSoundEffect`, тактильный отклик на мобильных платформах, сигналы о начале и завершении анимации и перетаскивания.
-- **Качество** — 30 тест-кейсов QtTest в двух наборах, Doxygen-документация и отдельная цель сборки `docs`.
+- **Качество** — более 40 тест-кейсов QtTest в трёх наборах (`BasicSwitchTest`, `MaterialSwitchTest`, `TableViewDelegateTest`), покрытие измеряется через `BUILD_COVERAGE` (gcov/lcov), Doxygen-документация и отдельная цель сборки `docs`.
 
 ## Структура репозитория
 
 ```text
 QtAdvancedSwitch/
 ├── AdvancedSwitch.h / .cpp        # базовый переключатель
+├── SwitchDragHandler.hpp / .cpp   # общая логика Drag & Drop (перетаскивание, снаппинг, пороги)
 ├── main.cpp                       # демонстрационное приложение базового виджета
 ├── CMakeLists.txt                 # сборка демо, тестов и документации
 ├── Doxyfile                       # конфигурация Doxygen
+├── MaterialColorConstants.hpp     # общие константы цветов Material Design
 ├── Material/
 │   ├── AdvancedSwitch.h / .cpp    # переключатель в стиле Material Design
 │   ├── main.cpp                   # демо с настройкой стиля, ripple и elevation
@@ -39,7 +41,8 @@ QtAdvancedSwitch/
 │   └── CMakeLists.txt             # самостоятельный пример
 ├── tests/
 │   ├── BasicSwitchTest.cpp        # тесты базового виджета (QtTest)
-│   └── MaterialSwitchTest.cpp     # тесты Material-виджета (QtTest)
+│   ├── MaterialSwitchTest.cpp     # тесты Material-виджета (QtTest)
+│   └── TableViewDelegateTest.cpp  # тесты делегата таблицы (QtTest)
 ├── LICENSE
 └── README.md
 ```
@@ -201,10 +204,11 @@ target_link_libraries(table-demo PRIVATE Qt5::Widgets Qt5::Multimedia)
 
 ## Требования
 
-- Компилятор с поддержкой **C++17** (GCC, Clang, MSVC).
+- Компилятор с поддержкой **C++20** (GCC, Clang, MSVC).
 - **CMake 3.10+**.
 - **Qt 5** с модулями `Core`, `Widgets` и `Multimedia`; для тестов — `Test`.
 - Для документации: **Doxygen**; для графов вызовов — **Graphviz**.
+- Для измерения покрытия: **gcov** и **lcov** или **gcovr** (опционально, через `-DBUILD_COVERAGE=ON`).
 
 ## Сборка и запуск
 
@@ -239,18 +243,32 @@ cmake --build build-table --parallel
 
 ## Тестирование
 
-В проекте два набора QtTest — `BasicSwitchTest` и `MaterialSwitchTest` (всего 30 тест-кейсов). Проверяются начальное состояние, клики, все режимы drag, снаппинг, анимации, ripple-эффект и пересчёт позиции ручки при изменении размера.
+В проекте три набора QtTest — `BasicSwitchTest`, `MaterialSwitchTest` и `TableViewDelegateTest` (более 40 тест-кейсов). Проверяются начальное состояние, клики, все режимы drag, снаппинг, анимации, ripple-эффект, пересчёт позиции ручки при изменении размера, отрисовка делегата, кэширование пиксмап и синхронизация с моделью `QTableView`.
 
 ```bash
 ctest --test-dir build --output-on-failure
 ```
 
-CMake автоматически выставляет `QT_QPA_PLATFORM=offscreen`, поэтому тесты работают без графического окружения и подходят для CI. Отдельный набор можно запустить вручную:
+CMake автоматически выставляет `QT_QPA_PLATFORM=offscreen`, поэтому тесты работают без графического окружения и подходят для CI. Отдельные наборы можно запустить вручную:
 
 ```bash
 ./build/BasicSwitchTest
 ./build/MaterialSwitchTest
+./build/TableViewDelegateTest
 ```
+
+### Измерение покрытия кода
+
+Сборка с поддержкой gcov/lcov для анализа покрытия:
+
+```bash
+cmake -S . -B build-coverage -DCMAKE_BUILD_TYPE=Debug -DBUILD_COVERAGE=ON
+cmake --build build-coverage --parallel
+ctest --test-dir build-coverage --output-on-failure
+gcovr --html --html-details -o coverage.html build-coverage
+```
+
+Требуются `gcov` и `lcov`/`gcovr` в системе.
 
 ## Документация
 

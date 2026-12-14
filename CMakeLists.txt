@@ -1,11 +1,20 @@
 cmake_minimum_required(VERSION 3.10)
 project(AdvancedSwitchExample)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
+
+# Измерение покрытия кода (gcov/lcov)
+option(BUILD_COVERAGE "Включить измерение покрытия кода (gcov/lcov)" OFF)
+
+if(BUILD_COVERAGE)
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} --coverage -g -O0")
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} --coverage")
+    message(STATUS "BUILD_COVERAGE включён — флаги --coverage добавлены")
+endif()
 
 find_package(Qt5 COMPONENTS Core Widgets Multimedia REQUIRED)
 
@@ -13,6 +22,8 @@ add_executable(AdvancedSwitchExample
     main.cpp 
     AdvancedSwitch.cpp 
     AdvancedSwitch.h
+    SwitchDragHandler.cpp
+    SwitchDragHandler.hpp
 )
 
 target_link_libraries(AdvancedSwitchExample 
@@ -46,6 +57,8 @@ if(BUILD_TESTING)
         tests/BasicSwitchTest.cpp
         AdvancedSwitch.cpp
         AdvancedSwitch.h
+        SwitchDragHandler.cpp
+        SwitchDragHandler.hpp
     )
     target_include_directories(BasicSwitchTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(BasicSwitchTest PRIVATE
@@ -63,8 +76,12 @@ if(BUILD_TESTING)
         tests/MaterialSwitchTest.cpp
         Material/AdvancedSwitch.cpp
         Material/AdvancedSwitch.h
+        MaterialColorConstants.hpp
     )
-    target_include_directories(MaterialSwitchTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Material)
+    target_include_directories(MaterialSwitchTest PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/Material
+    )
     target_link_libraries(MaterialSwitchTest PRIVATE
         ${ADVANCED_SWITCH_QT_PACKAGE}::Core
         ${ADVANCED_SWITCH_QT_PACKAGE}::Widgets
@@ -83,6 +100,7 @@ if(BUILD_TESTING)
         TableView/AdvancedTableSwitchDelegate.h
         Material/AdvancedSwitch.cpp
         Material/AdvancedSwitch.h
+        MaterialColorConstants.hpp
     )
     target_include_directories(TableViewDelegateTest PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/Material

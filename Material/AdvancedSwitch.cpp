@@ -7,6 +7,7 @@
  */
 
 #include "AdvancedSwitch.h"
+#include "MaterialColorConstants.hpp"
 #include <QPainter>
 #include <QMouseEvent>
 #include <QGraphicsDropShadowEffect>
@@ -57,6 +58,7 @@ AdvancedSwitch::AdvancedSwitch(QWidget *parent)
     , m_handleColor(255, 255, 255)
     , m_onText("ON")
     , m_offText("OFF")
+    , m_labelFont(QFont("Arial", 9, QFont::Bold))
     , m_animationGroup(nullptr)
     , m_handleAnimation(nullptr)
     , m_opacityAnimation(nullptr)
@@ -163,27 +165,27 @@ void AdvancedSwitch::updateMaterialColors()
 {
     switch (m_materialVariant) {
         case MaterialVariant::Classic:
-            m_trackColorOn = QColor(33, 150, 243);
-            m_trackColorOff = QColor(158, 158, 158);
-            m_handleColor = QColor(255, 255, 255);
+            m_trackColorOn = MaterialColorConstants::ClassicAccent;
+            m_trackColorOff = MaterialColorConstants::ClassicDisabled;
+            m_handleColor = MaterialColorConstants::HandleColor;
             break;
             
         case MaterialVariant::Modern:
-            m_trackColorOn = QColor(76, 175, 80);
-            m_trackColorOff = QColor(224, 224, 224);
-            m_handleColor = QColor(255, 255, 255);
+            m_trackColorOn = MaterialColorConstants::ModernAccent;
+            m_trackColorOff = MaterialColorConstants::ModernDisabled;
+            m_handleColor = MaterialColorConstants::HandleColor;
             break;
             
         case MaterialVariant::Minimal:
-            m_trackColorOn = QColor(0, 0, 0, 80);
-            m_trackColorOff = QColor(0, 0, 0, 40);
-            m_handleColor = QColor(255, 255, 255);
+            m_trackColorOn = MaterialColorConstants::MinimalAccent;
+            m_trackColorOff = MaterialColorConstants::MinimalDisabled;
+            m_handleColor = MaterialColorConstants::HandleColor;
             break;
             
         case MaterialVariant::Gradient:
-            m_trackColorOn = QColor(103, 58, 183);
-            m_trackColorOff = QColor(224, 224, 224);
-            m_handleColor = QColor(255, 255, 255);
+            m_trackColorOn = MaterialColorConstants::GradientAccent;
+            m_trackColorOff = MaterialColorConstants::GradientDisabled;
+            m_handleColor = MaterialColorConstants::HandleColor;
             break;
     }
 }
@@ -551,6 +553,15 @@ void AdvancedSwitch::setOffText(const QString &text)
 }
 
 /**
+ * @brief Задаёт шрифт текстовых меток ON/OFF.
+ */
+void AdvancedSwitch::setLabelFont(const QFont &font)
+{
+    m_labelFont = font;
+    update();
+}
+
+/**
  * @brief Включает или отключает звуковые эффекты.
  */
 void AdvancedSwitch::setSoundEnabled(bool enabled)
@@ -804,7 +815,7 @@ void AdvancedSwitch::paintEvent(QPaintEvent *event)
     // Текстовые метки
     if (m_showLabels) {
         painter.setPen(QPen(QColor(255, 255, 255, 180), 1));
-        painter.setFont(QFont("Arial", 9, QFont::Bold));
+        painter.setFont(m_labelFont);
         
         if (!m_checked) {
             painter.drawText(QRect(HANDLE_SIZE + HANDLE_MARGIN, 0, 
@@ -839,9 +850,8 @@ QRectF AdvancedSwitch::getHandleRect() const
 void AdvancedSwitch::mousePressEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton && m_dragMode != DragMode::Disabled) {
-        startRippleEffect(event->pos());
-        
         if (m_dragMode == DragMode::Precise || isPointOverHandle(event->pos())) {
+            startRippleEffect(event->pos());
             m_dragging = true;
             m_dragStartX = event->pos().x();
             m_dragStartPos = m_handlePos;
@@ -854,6 +864,7 @@ void AdvancedSwitch::mousePressEvent(QMouseEvent *event)
         }
         
         if (m_dragMode == DragMode::Hybrid) {
+            startRippleEffect(event->pos());
             setChecked(!m_checked);
             emit clicked(m_checked);
         }
@@ -1027,6 +1038,17 @@ void AdvancedSwitch::resizeEvent(QResizeEvent *event)
         || m_animationGroup->state() != QAbstractAnimation::Running) {
         setHandlePos(calculateTargetPosition(m_checked));
     }
+}
+
+/**
+ * @brief Обрабатывает показ виджета.
+ * @param event Событие показа.
+ */
+void AdvancedSwitch::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    updateHandleBounds();
+    setHandlePos(calculateTargetPosition(m_checked));
 }
 
 /**

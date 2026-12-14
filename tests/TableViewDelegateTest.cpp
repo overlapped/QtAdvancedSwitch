@@ -17,7 +17,7 @@
 #include <QModelIndex>
 
 #include "AdvancedTableSwitchDelegate.h"
-#include "AdvancedSwitch.h"
+#include "Material/AdvancedSwitch.h"
 
 /**
  * @class TableViewDelegateTest

@@ -2,10 +2,13 @@
 #define __ADVANCED_SWITCH_H__
 
 #include <QWidget>
+#include <QFont>
 #include <QParallelAnimationGroup>
 #include <QPropertyAnimation>
 #include <QColor>
 #include <QSoundEffect>
+
+class SwitchDragHandler;
 
 /**
  * @file AdvancedSwitch.h
@@ -90,6 +93,12 @@ public:
      */
     ~AdvancedSwitch();
 
+    // Запрет копирования и перемещения — виджет не копируем.
+    AdvancedSwitch(const AdvancedSwitch &) = delete;
+    AdvancedSwitch &operator=(const AdvancedSwitch &) = delete;
+    AdvancedSwitch(AdvancedSwitch &&) = delete;
+    AdvancedSwitch &operator=(AdvancedSwitch &&) = delete;
+
     /**
      * @brief Возвращает текущее состояние переключателя.
      * @return true, если переключатель включён, иначе false.
@@ -101,7 +110,10 @@ public:
      * @param checked Новое состояние: true — включено, false — выключено.
      * @param animated true для плавной анимации перехода, false — мгновенно.
      * @note Если состояние не изменилось и перетаскивание не выполняется,
-     *       метод не производит никаких действий.
+     *       метод не производит никаких действий (ранний возврат).
+     * @note Если переташивание активно (m_dragging == true), состояние
+     *       обновляется даже при совпадении с текущим, чтобы не прервать
+     *       драг пользователя.
      */
     void setChecked(bool checked, bool animated = true);
 
@@ -188,6 +200,21 @@ public:
      * @return Текст метки выключенного состояния.
      */
     QString offText() const { return m_offText; }
+
+    /** @brief Шрифт текстовых меток ON/OFF. */
+    Q_PROPERTY(QFont labelFont READ labelFont WRITE setLabelFont)
+
+    /**
+     * @brief Возвращает шрифт текстовых меток.
+     * @return Текущий шрифт меток.
+     */
+    QFont labelFont() const { return m_labelFont; }
+
+    /**
+     * @brief Задаёт шрифт текстовых меток ON/OFF.
+     * @param font Новый шрифт меток.
+     */
+    void setLabelFont(const QFont &font);
 
     /**
      * @brief Возвращает текущий режим перетаскивания.
@@ -417,6 +444,14 @@ protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
 
     /**
+     * @brief Обрабатывает показ виджета.
+     * @param event Событие показа.
+     * @details Пересчитывает границы позиции ручки, так как в конструкторе
+     *          размер виджета ещё может быть неактуален.
+     */
+    void showEvent(QShowEvent *event) override;
+
+    /**
      * @brief Обрабатывает наведение указателя на виджет.
      * @param event Событие входа указателя.
      */
@@ -513,11 +548,9 @@ private:
     bool m_dragHapticEnabled;       ///< Вибрация при перетаскивании включена.
     bool m_snapEnabled;             ///< Снаппинг ручки к краям включён.
 
-    DragMode m_dragMode;            ///< Активный режим перетаскивания.
-    int m_dragThreshold;            ///< Порог для активации переключения.
-    int m_snapThreshold;            ///< Порог для снаппинга.
-    bool m_dragThresholdReached;    ///< Порог перетаскивания уже превышен.
-    bool m_dragStartedEmitted;      ///< Сигнал dragStarted уже испущен.
+    DragMode m_dragMode;            ///< Активный режим перетаскивания (duplicated for Q_PROPERTY).
+    int m_dragThreshold;            ///< Порог для активации переключения (duplicated for Q_PROPERTY).
+    int m_snapThreshold;            ///< Порог для снаппинга (duplicated for Q_PROPERTY).
 
     qreal m_handlePos;              ///< Текущая позиция ручки по горизонтали.
     qreal m_opacity;                ///< Прозрачность активного цвета дорожки.
@@ -532,6 +565,7 @@ private:
 
     QString m_onText;               ///< Текст метки включённого состояния.
     QString m_offText;              ///< Текст метки выключенного состояния.
+    QFont m_labelFont;              ///< Шрифт текстовых меток ON/OFF.
 
     QParallelAnimationGroup *m_animationGroup;  ///< Группа анимаций переключения.
     QPropertyAnimation *m_handleAnimation;      ///< Анимация позиции ручки.
@@ -541,6 +575,8 @@ private:
     QSoundEffect *m_dragStartSound;        ///< Звук начала перетаскивания.
     QSoundEffect *m_dragEndSound;          ///< Звук окончания перетаскивания.
     float m_soundVolume;                   ///< Громкость звуковых эффектов.
+
+    SwitchDragHandler *m_dragHandler;      ///< Обработчик логики Drag & Drop.
 
     static constexpr int HANDLE_MARGIN = 4;   ///< Отступ ручки от края дорожки.
     static constexpr int HANDLE_SIZE = 28;    ///< Диаметр ручки в пикселях.
