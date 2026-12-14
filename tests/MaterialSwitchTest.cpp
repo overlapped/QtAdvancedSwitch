@@ -11,7 +11,7 @@
 #include <QWindow>
 #include <QColor>
 
-#include "AdvancedSwitch.h"
+#include "Material/AdvancedSwitch.h"
 
 namespace {
 

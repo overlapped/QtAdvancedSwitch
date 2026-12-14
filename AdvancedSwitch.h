@@ -2,6 +2,7 @@
 #define __ADVANCED_SWITCH_H__
 
 #include <QWidget>
+#include <QFont>
 #include <QParallelAnimationGroup>
 #include <QPropertyAnimation>
 #include <QColor>
@@ -91,6 +92,12 @@ public:
      * @details Останавливает активную группу анимаций перед разрушением объекта.
      */
     ~AdvancedSwitch();
+
+    // Запрет копирования и перемещения — виджет не копируем.
+    AdvancedSwitch(const AdvancedSwitch &) = delete;
+    AdvancedSwitch &operator=(const AdvancedSwitch &) = delete;
+    AdvancedSwitch(AdvancedSwitch &&) = delete;
+    AdvancedSwitch &operator=(AdvancedSwitch &&) = delete;
 
     /**
      * @brief Возвращает текущее состояние переключателя.

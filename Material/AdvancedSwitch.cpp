@@ -7,6 +7,7 @@
  */
 
 #include "AdvancedSwitch.h"
+#include "MaterialColorConstants.hpp"
 #include <QPainter>
 #include <QMouseEvent>
 #include <QGraphicsDropShadowEffect>
@@ -164,27 +165,27 @@ void AdvancedSwitch::updateMaterialColors()
 {
     switch (m_materialVariant) {
         case MaterialVariant::Classic:
-            m_trackColorOn = QColor(33, 150, 243);
-            m_trackColorOff = QColor(158, 158, 158);
-            m_handleColor = QColor(255, 255, 255);
+            m_trackColorOn = MaterialColorConstants::ClassicAccent;
+            m_trackColorOff = MaterialColorConstants::ClassicDisabled;
+            m_handleColor = MaterialColorConstants::HandleColor;
             break;
             
         case MaterialVariant::Modern:
-            m_trackColorOn = QColor(76, 175, 80);
-            m_trackColorOff = QColor(224, 224, 224);
-            m_handleColor = QColor(255, 255, 255);
+            m_trackColorOn = MaterialColorConstants::ModernAccent;
+            m_trackColorOff = MaterialColorConstants::ModernDisabled;
+            m_handleColor = MaterialColorConstants::HandleColor;
             break;
             
         case MaterialVariant::Minimal:
-            m_trackColorOn = QColor(0, 0, 0, 80);
-            m_trackColorOff = QColor(0, 0, 0, 40);
-            m_handleColor = QColor(255, 255, 255);
+            m_trackColorOn = MaterialColorConstants::MinimalAccent;
+            m_trackColorOff = MaterialColorConstants::MinimalDisabled;
+            m_handleColor = MaterialColorConstants::HandleColor;
             break;
             
         case MaterialVariant::Gradient:
-            m_trackColorOn = QColor(103, 58, 183);
-            m_trackColorOff = QColor(224, 224, 224);
-            m_handleColor = QColor(255, 255, 255);
+            m_trackColorOn = MaterialColorConstants::GradientAccent;
+            m_trackColorOff = MaterialColorConstants::GradientDisabled;
+            m_handleColor = MaterialColorConstants::HandleColor;
             break;
     }
 }

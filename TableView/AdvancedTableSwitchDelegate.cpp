@@ -6,6 +6,7 @@
  */
 
 #include "AdvancedTableSwitchDelegate.h"
+#include "MaterialColorConstants.hpp"
 #include <QApplication>
 #include <QPainter>
 #include <QDebug>
@@ -158,20 +159,20 @@ QPixmap AdvancedTableSwitchDelegate::drawSwitch(bool checked, qreal devicePixelR
     if (checked) {
         switch (m_materialVariant) {
             case AdvancedSwitch::MaterialVariant::Classic:
-                trackColor = QColor(33, 150, 243); // Material Blue
+                trackColor = MaterialColorConstants::ClassicAccent;
                 break;
             case AdvancedSwitch::MaterialVariant::Modern:
-                trackColor = QColor(76, 175, 80);  // Material Green
+                trackColor = MaterialColorConstants::ModernAccent;
                 break;
             case AdvancedSwitch::MaterialVariant::Minimal:
-                trackColor = QColor(0, 0, 0, 80);
+                trackColor = MaterialColorConstants::MinimalAccent;
                 break;
             case AdvancedSwitch::MaterialVariant::Gradient:
-                trackColor = QColor(103, 58, 183); // Deep Purple
+                trackColor = MaterialColorConstants::GradientAccent;
                 break;
         }
     } else {
-        trackColor = QColor(158, 158, 158); // Material Gray
+        trackColor = MaterialColorConstants::ClassicDisabled;
         trackColor.setAlpha(120);
     }
     
