@@ -63,6 +63,9 @@ class AdvancedSwitch : public QWidget {
     /** @brief Порог перетаскивания в пикселях. */
     Q_PROPERTY(int dragThreshold READ dragThreshold WRITE setDragThreshold)
 
+    /** @brief Форма переключателя: круглый (Pill) или квадратный/прямоугольный (Square). */
+    Q_PROPERTY(Shape shape READ shape WRITE setShape NOTIFY shapeChanged)
+
     /** @brief Вариант оформления Material Design. */
     Q_PROPERTY(MaterialVariant materialVariant READ materialVariant WRITE setMaterialVariant)
 
@@ -94,6 +97,18 @@ public:
         Hybrid              ///< Гибридный режим: перетаскивание и клик.
     };
     Q_ENUM(DragMode)
+
+    /**
+     * @brief Форма дорожки и ручки переключателя.
+     * @details Pill — классическая круглая форма (используется по умолчанию
+     *          для обратной совместимости), Square — квадратная/прямоугольная
+     *          форма с небольшим скруглением углов.
+     */
+    enum class Shape {
+        Pill,           ///< Круглая дорожка и круглая ручка (по умолчанию).
+        Square          ///< Квадратная/прямоугольная дорожка и ручка.
+    };
+    Q_ENUM(Shape)
 
     /**
      * @brief Варианты оформления переключателя в стиле Material Design.
@@ -265,6 +280,21 @@ public:
      * @param threshold Порог в пикселях (значения меньше 5 приводятся к 5).
      */
     void setDragThreshold(int threshold);
+
+    /**
+     * @brief Возвращает форму переключателя.
+     * @return Текущая форма: Pill — круглый, Square — квадратный/прямоугольный.
+     */
+    Shape shape() const { return m_shape; }
+
+    /**
+     * @brief Задаёт форму переключателя.
+     * @param shape Новая форма (Pill или Square).
+     * @details При изменении формы виджет перерисовывается и испускается
+     *          сигнал shapeChanged. По умолчанию используется Pill
+     *          (круглая форма) для обратной совместимости.
+     */
+    void setShape(Shape shape);
 
     /**
      * @brief Проверяет, включено ли перетаскивание.
@@ -506,6 +536,12 @@ signals:
     void dragThresholdReached();
 
     /**
+     * @brief Испускается при изменении формы переключателя.
+     * @param shape Новая форма переключателя.
+     */
+    void shapeChanged(Shape shape);
+
+    /**
      * @brief Испускается при запуске ripple-анимации.
      */
     void rippleStarted();
@@ -695,6 +731,7 @@ private:
     DragMode m_dragMode;            ///< Активный режим перетаскивания.
     int m_dragThreshold;            ///< Порог для активации переключения.
     int m_snapThreshold;            ///< Порог для снаппинга.
+    Shape m_shape;                  ///< Форма переключателя (Pill — круглый, Square — квадратный).
     bool m_dragThresholdReached;    ///< Порог перетаскивания уже превышен.
     bool m_dragStartedEmitted;      ///< Сигнал dragStarted уже испущен.
 

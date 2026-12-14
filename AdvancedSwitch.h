@@ -65,6 +65,9 @@ class AdvancedSwitch : public QWidget {
     /** @brief Порог перетаскивания в пикселях. */
     Q_PROPERTY(int dragThreshold READ dragThreshold WRITE setDragThreshold)
 
+    /** @brief Форма переключателя: круглый (Pill) или квадратный/прямоугольный (Square). */
+    Q_PROPERTY(Shape shape READ shape WRITE setShape NOTIFY shapeChanged)
+
 public:
     /**
      * @enum DragMode
@@ -80,6 +83,19 @@ public:
         Hybrid              ///< Гибридный режим: перетаскивание и клик.
     };
     Q_ENUM(DragMode)
+
+    /**
+     * @enum Shape
+     * @brief Форма дорожки и ручки переключателя.
+     * @details Pill — классическая круглая форма (используется по умолчанию
+     *          для обратной совместимости), Square — квадратная/прямоугольная
+     *          форма с небольшим скруглением углов.
+     */
+    enum class Shape {
+        Pill,           ///< Круглая дорожка и круглая ручка (по умолчанию).
+        Square          ///< Квадратная/прямоугольная дорожка и ручка.
+    };
+    Q_ENUM(Shape)
 
     /**
      * @brief Создаёт переключатель.
@@ -240,6 +256,21 @@ public:
      * @param threshold Порог в пикселях (значения меньше 5 приводятся к 5).
      */
     void setDragThreshold(int threshold);  // в пикселях
+
+    /**
+     * @brief Возвращает форму переключателя.
+     * @return Текущая форма: Pill — круглый, Square — квадратный/прямоугольный.
+     */
+    Shape shape() const { return m_shape; }
+
+    /**
+     * @brief Задаёт форму переключателя.
+     * @param shape Новая форма (Pill или Square).
+     * @details При изменении формы виджет перерисовывается и испускается
+     *          сигнал shapeChanged. По умолчанию используется Pill
+     *          (круглая форма) для обратной совместимости.
+     */
+    void setShape(Shape shape);
 
     /**
      * @brief Проверяет, включено ли перетаскивание.
@@ -412,6 +443,12 @@ signals:
      */
     void dragThresholdReached();
 
+    /**
+     * @brief Испускается при изменении формы переключателя.
+     * @param shape Новая форма переключателя.
+     */
+    void shapeChanged(Shape shape);
+
 protected:
     /**
      * @brief Отрисовывает дорожку, метки и ручку переключателя.
@@ -551,6 +588,7 @@ private:
     DragMode m_dragMode;            ///< Активный режим перетаскивания (duplicated for Q_PROPERTY).
     int m_dragThreshold;            ///< Порог для активации переключения (duplicated for Q_PROPERTY).
     int m_snapThreshold;            ///< Порог для снаппинга (duplicated for Q_PROPERTY).
+    Shape m_shape;                  ///< Форма переключателя (Pill — круглый, Square — квадратный).
 
     qreal m_handlePos;              ///< Текущая позиция ручки по горизонтали.
     qreal m_opacity;                ///< Прозрачность активного цвета дорожки.

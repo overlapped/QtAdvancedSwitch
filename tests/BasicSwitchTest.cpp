@@ -11,6 +11,8 @@
 #include <QWindow>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QPixmap>
+#include <QImage>
 
 #include "AdvancedSwitch.h"
 
@@ -105,6 +107,10 @@ private slots:
     void paintDuringDrag();
     void resizeDuringAnimation();
     void sizeHintMinimumSizeHint();
+
+    void shapeDefaultIsPill();
+    void setShapeEmitsShapeChanged();
+    void squareShapeRendering();
 };
 
 void BasicSwitchTest::initialState()
@@ -733,6 +739,58 @@ void BasicSwitchTest::sizeHintMinimumSizeHint()
     AdvancedSwitch switchWidget;
     QCOMPARE(switchWidget.sizeHint(), QSize(60, 32));
     QCOMPARE(switchWidget.minimumSizeHint(), QSize(50, 26));
+}
+
+void BasicSwitchTest::shapeDefaultIsPill()
+{
+    AdvancedSwitch switchWidget;
+    QCOMPARE(switchWidget.shape(), AdvancedSwitch::Shape::Pill);
+}
+
+void BasicSwitchTest::setShapeEmitsShapeChanged()
+{
+    AdvancedSwitch switchWidget;
+    QSignalSpy spy(&switchWidget, &AdvancedSwitch::shapeChanged);
+
+    switchWidget.setShape(AdvancedSwitch::Shape::Square);
+    QCOMPARE(switchWidget.shape(), AdvancedSwitch::Shape::Square);
+    QCOMPARE(spy.count(), 1);
+
+    // Повторная установка той же формы не испускает сигнал.
+    switchWidget.setShape(AdvancedSwitch::Shape::Square);
+    QCOMPARE(spy.count(), 1);
+
+    switchWidget.setShape(AdvancedSwitch::Shape::Pill);
+    QCOMPARE(switchWidget.shape(), AdvancedSwitch::Shape::Pill);
+    QCOMPARE(spy.count(), 2);
+}
+
+void BasicSwitchTest::squareShapeRendering()
+{
+    AdvancedSwitch switchWidget;
+    switchWidget.setShape(AdvancedSwitch::Shape::Square);
+    switchWidget.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&switchWidget));
+
+    QPixmap pixmap = switchWidget.grab();
+    QImage image = pixmap.toImage();
+
+    QVERIFY(!image.isNull());
+    QCOMPARE(switchWidget.shape(), AdvancedSwitch::Shape::Square);
+
+    // Нарисованы трек и ручка (хотя бы один небелый пиксель).
+    bool hasNonWhite = false;
+    for (int y = 0; y < image.height() && !hasNonWhite; ++y) {
+        for (int x = 0; x < image.width() && !hasNonWhite; ++x) {
+            if (image.pixelColor(x, y) != Qt::white) {
+                hasNonWhite = true;
+            }
+        }
+    }
+    QVERIFY(hasNonWhite);
+
+    // Квадратная дорожка закрашивает углы (пиксель угла не белый).
+    QVERIFY(image.pixelColor(1, 3) != Qt::white);
 }
 
 QTEST_MAIN(BasicSwitchTest)

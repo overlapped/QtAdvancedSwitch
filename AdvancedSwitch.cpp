@@ -33,6 +33,7 @@ AdvancedSwitch::AdvancedSwitch(QWidget *parent)
     , m_dragMode(DragMode::Hybrid)
     , m_dragThreshold(10)
     , m_snapThreshold(15)
+    , m_shape(Shape::Pill)
     , m_handlePos(0)
     , m_opacity(1.0)
     , m_dragStartX(0)
@@ -162,6 +163,18 @@ void AdvancedSwitch::setDragThreshold(int threshold)
 {
     m_dragHandler->setDragThreshold(threshold);
     m_dragThreshold = m_dragHandler->dragThreshold();
+}
+
+/**
+ * @brief Задаёт форму переключателя.
+ */
+void AdvancedSwitch::setShape(Shape shape)
+{
+    if (m_shape == shape)
+        return;
+    m_shape = shape;
+    update();
+    emit shapeChanged(m_shape);
 }
 
 /**
@@ -495,15 +508,19 @@ void AdvancedSwitch::paintEvent(QPaintEvent *event)
         trackColor.setAlphaF(0.5);
     }
     
+    // При Square — прямоугольная дорожка с небольшим скруглением 2.0 px,
+    // при Pill — классическая полностью скруглённая дорожка.
+    const qreal trackRadius = (m_shape == Shape::Square) ? 2.0 : TRACK_HEIGHT / 2.0;
+    
     painter.setBrush(trackColor);
     painter.setPen(Qt::NoPen);
-    painter.drawRoundedRect(trackRect, TRACK_HEIGHT / 2, TRACK_HEIGHT / 2);
+    painter.drawRoundedRect(trackRect, trackRadius, trackRadius);
     
     QLinearGradient trackGradient(trackRect.topLeft(), trackRect.bottomRight());
     trackGradient.setColorAt(0, QColor(255, 255, 255, 30));
     trackGradient.setColorAt(1, QColor(0, 0, 0, 20));
     painter.setBrush(trackGradient);
-    painter.drawRoundedRect(trackRect, TRACK_HEIGHT / 2, TRACK_HEIGHT / 2);
+    painter.drawRoundedRect(trackRect, trackRadius, trackRadius);
     
     if (m_hovered && !m_dragging && m_dragMode != DragMode::Disabled) {
         QRect highlightRect = trackRect.adjusted(1, 1, -1, -1);
@@ -530,10 +547,17 @@ void AdvancedSwitch::paintEvent(QPaintEvent *event)
     
     QRectF handleRect = getHandleRect();
     
+    // Радиус скругления ручки: для Square — 2.0 px, для Pill — круг (Ellipse).
+    const bool squareHandle = (m_shape == Shape::Square);
+    
     if (m_dragging) {
         painter.setBrush(QColor(255, 255, 255, 80));
         painter.setPen(Qt::NoPen);
-        painter.drawEllipse(handleRect.adjusted(-5, -5, 5, 5));
+        if (squareHandle) {
+            painter.drawRoundedRect(handleRect.adjusted(-5, -5, 5, 5), 2.0, 2.0);
+        } else {
+            painter.drawEllipse(handleRect.adjusted(-5, -5, 5, 5));
+        }
     }
     
     QRadialGradient gradient(handleRect.center(), HANDLE_SIZE / 2);
@@ -543,7 +567,11 @@ void AdvancedSwitch::paintEvent(QPaintEvent *event)
     
     painter.setBrush(gradient);
     painter.setPen(QPen(QColor(0, 0, 0, 40), 1.5));
-    painter.drawEllipse(handleRect);
+    if (squareHandle) {
+        painter.drawRoundedRect(handleRect, 2.0, 2.0);
+    } else {
+        painter.drawEllipse(handleRect);
+    }
     
     QRectF innerRect = handleRect.adjusted(2, 2, -2, -2);
     QLinearGradient innerGradient(innerRect.topLeft(), innerRect.bottomRight());
@@ -552,7 +580,11 @@ void AdvancedSwitch::paintEvent(QPaintEvent *event)
     innerGradient.setColorAt(1, QColor(255, 255, 255, 0));
     painter.setBrush(innerGradient);
     painter.setPen(Qt::NoPen);
-    painter.drawEllipse(innerRect);
+    if (squareHandle) {
+        painter.drawRoundedRect(innerRect, 2.0, 2.0);
+    } else {
+        painter.drawEllipse(innerRect);
+    }
     
     painter.setPen(QPen(QColor(0, 0, 0, 100), 1.8));
     painter.setBrush(Qt::NoBrush);
