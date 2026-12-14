@@ -168,6 +168,9 @@ private:
      */
     QPixmap drawSwitch(bool checked, qreal devicePixelRatio) const;
     
+    /// Формирует ключ кэша с учётом состояния и devicePixelRatio.
+    QString cacheKey(bool checked, qreal devicePixelRatio) const;
+    
     AdvancedSwitch::DragMode m_dragMode;                ///< Режим перетаскивания переключателей.
     AdvancedSwitch::MaterialVariant m_materialVariant;  ///< Вариант оформления Material Design.
     bool m_showLabels;                                  ///< Отображать текстовые метки ON/OFF.
@@ -175,7 +178,7 @@ private:
     // Ключ — только идентификатор редактора (не разыменовывается),
     // значение обёрнуто в QPointer, так как редакторами владеет view.
     mutable QHash<const QWidget*, QPointer<AdvancedSwitch>> m_editors;  ///< Созданные редакторы-переключатели.
-    mutable QHash<bool, QPixmap> m_cachedPixmaps;  ///< Кэш отрисованных переключателей.
+    mutable QHash<QString, QPixmap> m_cachedPixmaps;  ///< Кэш отрисованных переключателей (ключ — состояние + DPR).
 };
 
 #endif // ADVANCEDTABLESWITCHDELEGATE_H

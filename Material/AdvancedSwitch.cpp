@@ -57,6 +57,7 @@ AdvancedSwitch::AdvancedSwitch(QWidget *parent)
     , m_handleColor(255, 255, 255)
     , m_onText("ON")
     , m_offText("OFF")
+    , m_labelFont(QFont("Arial", 9, QFont::Bold))
     , m_animationGroup(nullptr)
     , m_handleAnimation(nullptr)
     , m_opacityAnimation(nullptr)
@@ -551,6 +552,15 @@ void AdvancedSwitch::setOffText(const QString &text)
 }
 
 /**
+ * @brief Задаёт шрифт текстовых меток ON/OFF.
+ */
+void AdvancedSwitch::setLabelFont(const QFont &font)
+{
+    m_labelFont = font;
+    update();
+}
+
+/**
  * @brief Включает или отключает звуковые эффекты.
  */
 void AdvancedSwitch::setSoundEnabled(bool enabled)
@@ -804,7 +814,7 @@ void AdvancedSwitch::paintEvent(QPaintEvent *event)
     // Текстовые метки
     if (m_showLabels) {
         painter.setPen(QPen(QColor(255, 255, 255, 180), 1));
-        painter.setFont(QFont("Arial", 9, QFont::Bold));
+        painter.setFont(m_labelFont);
         
         if (!m_checked) {
             painter.drawText(QRect(HANDLE_SIZE + HANDLE_MARGIN, 0, 
@@ -839,9 +849,8 @@ QRectF AdvancedSwitch::getHandleRect() const
 void AdvancedSwitch::mousePressEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton && m_dragMode != DragMode::Disabled) {
-        startRippleEffect(event->pos());
-        
         if (m_dragMode == DragMode::Precise || isPointOverHandle(event->pos())) {
+            startRippleEffect(event->pos());
             m_dragging = true;
             m_dragStartX = event->pos().x();
             m_dragStartPos = m_handlePos;
@@ -854,6 +863,7 @@ void AdvancedSwitch::mousePressEvent(QMouseEvent *event)
         }
         
         if (m_dragMode == DragMode::Hybrid) {
+            startRippleEffect(event->pos());
             setChecked(!m_checked);
             emit clicked(m_checked);
         }
@@ -1027,6 +1037,17 @@ void AdvancedSwitch::resizeEvent(QResizeEvent *event)
         || m_animationGroup->state() != QAbstractAnimation::Running) {
         setHandlePos(calculateTargetPosition(m_checked));
     }
+}
+
+/**
+ * @brief Обрабатывает показ виджета.
+ * @param event Событие показа.
+ */
+void AdvancedSwitch::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    updateHandleBounds();
+    setHandlePos(calculateTargetPosition(m_checked));
 }
 
 /**
