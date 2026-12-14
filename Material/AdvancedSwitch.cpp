@@ -9,6 +9,7 @@
 #include "AdvancedSwitch.h"
 #include "MaterialColorConstants.hpp"
 #include <QPainter>
+#include <QPainterPath>
 #include <QMouseEvent>
 #include <QGraphicsDropShadowEffect>
 #include <QPropertyAnimation>
@@ -37,6 +38,7 @@ AdvancedSwitch::AdvancedSwitch(QWidget *parent)
     , m_dragMode(DragMode::Hybrid)
     , m_dragThreshold(10)
     , m_snapThreshold(15)
+    , m_shape(Shape::Pill)
     , m_dragThresholdReached(false)
     , m_dragStartedEmitted(false)
     , m_materialVariant(MaterialVariant::Classic)
@@ -338,6 +340,18 @@ void AdvancedSwitch::updateCursorForDragMode()
 void AdvancedSwitch::setDragThreshold(int threshold)
 {
     m_dragThreshold = qMax(5, threshold);
+}
+
+/**
+ * @brief Задаёт форму переключателя.
+ */
+void AdvancedSwitch::setShape(Shape shape)
+{
+    if (m_shape == shape)
+        return;
+    m_shape = shape;
+    update();
+    emit shapeChanged(m_shape);
 }
 
 /**
@@ -657,7 +671,9 @@ void AdvancedSwitch::paintClassicMaterialTrack(QPainter &painter, const QRect &r
     
     painter.setBrush(trackColor);
     painter.setPen(Qt::NoPen);
-    painter.drawRoundedRect(rect, TRACK_HEIGHT / 2, TRACK_HEIGHT / 2);
+    // Для Square — прямоугольная дорожка с малым скруглением, для Pill — окружность.
+    const qreal trackRadius = (m_shape == Shape::Square) ? 2.0 : TRACK_HEIGHT / 2.0;
+    painter.drawRoundedRect(rect, trackRadius, trackRadius);
 }
 
 /**
@@ -679,7 +695,8 @@ void AdvancedSwitch::paintModernMaterialTrack(QPainter &painter, const QRect &re
     
     painter.setBrush(gradient);
     painter.setPen(Qt::NoPen);
-    painter.drawRoundedRect(rect, TRACK_HEIGHT / 2, TRACK_HEIGHT / 2);
+    const qreal trackRadius = (m_shape == Shape::Square) ? 2.0 : TRACK_HEIGHT / 2.0;
+    painter.drawRoundedRect(rect, trackRadius, trackRadius);
 }
 
 /**
@@ -716,7 +733,8 @@ void AdvancedSwitch::paintGradientMaterialTrack(QPainter &painter, const QRect &
     
     painter.setBrush(gradient);
     painter.setPen(Qt::NoPen);
-    painter.drawRoundedRect(rect, TRACK_HEIGHT / 2, TRACK_HEIGHT / 2);
+    const qreal trackRadius = (m_shape == Shape::Square) ? 2.0 : TRACK_HEIGHT / 2.0;
+    painter.drawRoundedRect(rect, trackRadius, trackRadius);
 }
 
 /**
@@ -727,12 +745,13 @@ void AdvancedSwitch::paintMaterialHandle(QPainter &painter)
 {
     QRectF handleRect = getHandleRect();
     
+    // Для Square — скруглённый прямоугольник (радиус 2.0 px), для Pill — круг.
+    const bool squareHandle = (m_shape == Shape::Square);
+    
     QRadialGradient gradient(handleRect.center(), HANDLE_SIZE / 2);
     gradient.setColorAt(0, m_handleColor);
     gradient.setColorAt(0.7, m_handleColor);
     gradient.setColorAt(1, m_handleColor.darker(105));
-    
-    painter.setBrush(gradient);
     
     QPen pen;
     if (m_elevation > 0) {
@@ -742,8 +761,13 @@ void AdvancedSwitch::paintMaterialHandle(QPainter &painter)
         pen.setColor(QColor(0, 0, 0, 20));
         pen.setWidth(1);
     }
+    painter.setBrush(gradient);
     painter.setPen(pen);
-    painter.drawEllipse(handleRect);
+    if (squareHandle) {
+        painter.drawRoundedRect(handleRect, 2.0, 2.0);
+    } else {
+        painter.drawEllipse(handleRect);
+    }
     
     QRectF innerRect = handleRect.adjusted(2, 2, -2, -2);
     QLinearGradient innerGradient(innerRect.topLeft(), innerRect.bottomRight());
@@ -753,7 +777,11 @@ void AdvancedSwitch::paintMaterialHandle(QPainter &painter)
     
     painter.setBrush(innerGradient);
     painter.setPen(Qt::NoPen);
-    painter.drawEllipse(innerRect);
+    if (squareHandle) {
+        painter.drawRoundedRect(innerRect, 2.0, 2.0);
+    } else {
+        painter.drawEllipse(innerRect);
+    }
     
     painter.setPen(QPen(QColor(0, 0, 0, 80), 1.8));
     painter.setBrush(Qt::NoBrush);
@@ -807,9 +835,18 @@ void AdvancedSwitch::paintEvent(QPaintEvent *event)
     
     // Ripple эффект
     if (m_rippleEnabled && m_rippleActive && m_rippleRadius > 0 && m_rippleOpacity > 0) {
+        painter.save();
+        if (m_shape == Shape::Square) {
+            // Ограничиваем ripple контуром квадратной дорожки, чтобы круглый
+            // ripple не выходил за её края.
+            QPainterPath clipPath;
+            clipPath.addRoundedRect(trackRect, 2.0, 2.0);
+            painter.setClipPath(clipPath);
+        }
         painter.setBrush(QColor(255, 255, 255, m_rippleOpacity * 100));
         painter.setPen(Qt::NoPen);
         painter.drawEllipse(m_rippleCenter, m_rippleRadius, m_rippleRadius);
+        painter.restore();
     }
     
     // Текстовые метки

@@ -35,6 +35,7 @@ private slots:
     void paintDrawsCheckedAndUnchecked();
     void drawSwitchCacheConsistent();
     void settersResetCache();
+    void shapeSetterResetsCacheAndAffectsEditor();
     void commitAndCloseEditorEmitsSignals();
 };
 
@@ -191,6 +192,48 @@ void TableViewDelegateTest::settersResetCache()
     delegate.setSwitchSize(QSize(90, 45));
     QCOMPARE(delegate.switchSize(), QSize(90, 45));
     delegate.setSwitchSize(QSize(70, 32));
+}
+
+void TableViewDelegateTest::shapeSetterResetsCacheAndAffectsEditor()
+{
+    AdvancedTableSwitchDelegate delegate;
+    QCOMPARE(delegate.shape(), AdvancedSwitch::Shape::Pill);
+
+    // Редактор получает форму делегата.
+    delegate.setShape(AdvancedSwitch::Shape::Square);
+    QCOMPARE(delegate.shape(), AdvancedSwitch::Shape::Square);
+
+    QWidget parent;
+    QWidget *editor = delegate.createEditor(&parent, QStyleOptionViewItem(), QModelIndex());
+    AdvancedSwitch *sw = qobject_cast<AdvancedSwitch*>(editor);
+    QVERIFY(sw);
+    QCOMPARE(sw->shape(), AdvancedSwitch::Shape::Square);
+
+    // Кэш инвалидируется при смене формы: отрисовка в Pill и в Square даёт
+    // разные изображения одного и того же состояния.
+    QStandardItemModel model(1, 1);
+    model.setData(model.index(0, 0), true);
+
+    QStyleOptionViewItem option;
+    option.rect = QRect(0, 0, 200, 100);
+
+    auto paintState = [&]() -> QImage {
+        QPixmap pixmap(200, 100);
+        pixmap.fill(Qt::white);
+        QPainter painter(&pixmap);
+        delegate.paint(&painter, option, model.index(0, 0));
+        painter.end();
+        return pixmap.toImage();
+    };
+
+    delegate.setShape(AdvancedSwitch::Shape::Pill);   // отрисовать в Pill
+    QImage pillImage = paintState();                  // Pill (отрисовано и закэшировано)
+
+    delegate.setShape(AdvancedSwitch::Shape::Square); // сбросить кэш и перерисовать в Square
+    QCOMPARE(delegate.shape(), AdvancedSwitch::Shape::Square);
+    QImage squareImage = paintState();                // Square (перерисовано заново)
+
+    QVERIFY(pillImage != squareImage);
 }
 
 void TableViewDelegateTest::commitAndCloseEditorEmitsSignals()

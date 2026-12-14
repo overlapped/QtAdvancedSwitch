@@ -40,6 +40,9 @@ class AdvancedTableSwitchDelegate : public QStyledItemDelegate {
     /** @brief Размер создаваемых переключателей. */
     Q_PROPERTY(QSize switchSize READ switchSize WRITE setSwitchSize)
 
+    /** @brief Форма переключателей: круглый (Pill) или квадратный/прямоугольный (Square). */
+    Q_PROPERTY(AdvancedSwitch::Shape shape READ shape WRITE setShape)
+
 public:
     /**
      * @brief Создаёт делегат переключателей.
@@ -97,6 +100,20 @@ public:
      * @details Сбрасывает кэш отрисованных состояний.
      */
     void setSwitchSize(const QSize &size);
+
+    /**
+     * @brief Возвращает форму переключателей.
+     * @return Текущая форма (Pill — круглый, по умолчанию).
+     */
+    AdvancedSwitch::Shape shape() const { return m_shape; }
+
+    /**
+     * @brief Задаёт форму переключателей.
+     * @param shape Новая форма переключателей.
+     * @details Форма передаётся создаваемым редакторам, а кэш отрисованных
+     *          состояний инвалидируется, так как внешний вид зависит от формы.
+     */
+    void setShape(AdvancedSwitch::Shape shape);
     
     /**
      * @brief Создаёт редактор-переключатель для ячейки.
@@ -173,6 +190,7 @@ private:
     
     AdvancedSwitch::DragMode m_dragMode;                ///< Режим перетаскивания переключателей.
     AdvancedSwitch::MaterialVariant m_materialVariant;  ///< Вариант оформления Material Design.
+    AdvancedSwitch::Shape m_shape;                      ///< Форма переключателей (Pill — круглый).
     bool m_showLabels;                                  ///< Отображать текстовые метки ON/OFF.
     QSize m_switchSize;                                 ///< Размер переключателя.
     // Ключ — только идентификатор редактора (не разыменовывается),

@@ -17,6 +17,7 @@
 - **Базовый `AdvancedSwitch`** — плавная анимация ручки и дорожки, текстовые метки ON/OFF, настраиваемые цвета, длительность анимации, hover-эффекты и корректная обработка изменения размера.
 - **Четыре активных режима перетаскивания** — `Instant`, `Threshold`, `Precise` и `Hybrid` (плюс `Disabled`), настраиваемые пороги drag и снаппинга.
 - **Material Design** — варианты оформления `Classic`, `Modern`, `Minimal` и `Gradient`, анимация Ripple, тень с настраиваемой высотой (elevation 0–24) и акцентные цвета.
+- **Форма переключателя** — добавлен переключатель между круглым (`Pill`, по умолчанию) и прямоугольным/квадратным (`Square`) видом дорожки и ручки. Управляется через `Q_PROPERTY(Shape shape READ shape WRITE setShape NOTIFY shapeChanged)` и `enum class Shape { Pill, Square }`.
 - **`AdvancedTableSwitchDelegate`** — делегат для `QTableView` с кэшированием отрисованных состояний и корректной работой на HiDPI-экранах (учёт `devicePixelRatio`).
 - **Обратная связь** — звуковые эффекты через `QSoundEffect`, тактильный отклик на мобильных платформах, сигналы о начале и завершении анимации и перетаскивания.
 - **Качество** — более 40 тест-кейсов QtTest в трёх наборах (`BasicSwitchTest`, `MaterialSwitchTest`, `TableViewDelegateTest`), покрытие измеряется через `BUILD_COVERAGE` (gcov/lcov), Doxygen-документация и отдельная цель сборки `docs`.
@@ -122,6 +123,19 @@ int main(int argc, char *argv[])
     window.show();
     return app.exec();
 }
+```
+
+### Управление формой переключателя
+
+```cpp
+// Переключение на квадратную форму (с небольшим скруглением углов 2.0 px).
+switchWidget->setShape(AdvancedSwitch::Shape::Square);
+
+// Возвращаемую форму можно прочитать через свойство shape().
+AdvancedSwitch::Shape currentShape = switchWidget->shape();
+
+// По умолчанию Pill (круглая форма) для обратной совместимости.
+```
 ```
 
 ```cmake

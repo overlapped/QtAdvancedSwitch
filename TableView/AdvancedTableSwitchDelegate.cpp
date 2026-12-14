@@ -18,6 +18,7 @@ AdvancedTableSwitchDelegate::AdvancedTableSwitchDelegate(QObject *parent)
     : QStyledItemDelegate(parent)
     , m_dragMode(AdvancedSwitch::DragMode::Hybrid)
     , m_materialVariant(AdvancedSwitch::MaterialVariant::Classic)
+    , m_shape(AdvancedSwitch::Shape::Pill)
     , m_showLabels(false)
     , m_switchSize(70, 32)
 {
@@ -61,6 +62,13 @@ void AdvancedTableSwitchDelegate::setSwitchSize(const QSize &size)
     m_cachedPixmaps.clear();
 }
 
+void AdvancedTableSwitchDelegate::setShape(AdvancedSwitch::Shape shape)
+{
+    m_shape = shape;
+    // Форма влияет на отрисовку — инвалидируем кэш пиксмап
+    m_cachedPixmaps.clear();
+}
+
 /**
  * @brief Формирует ключ кэша с учётом состояния и devicePixelRatio.
  * @param checked Состояние переключателя.
@@ -85,6 +93,7 @@ QWidget *AdvancedTableSwitchDelegate::createEditor(QWidget *parent, const QStyle
     switchBtn->setFixedSize(m_switchSize);
     switchBtn->setDragMode(m_dragMode);
     switchBtn->setMaterialVariant(m_materialVariant);
+    switchBtn->setShape(m_shape);
     switchBtn->setShowLabels(m_showLabels);
     
     connect(switchBtn, &AdvancedSwitch::toggled, 
@@ -176,15 +185,19 @@ QPixmap AdvancedTableSwitchDelegate::drawSwitch(bool checked, qreal devicePixelR
         trackColor.setAlpha(120);
     }
     
+    // При Square — прямоугольная дорожка с небольшим скруглением 2.0 px,
+    // при Pill — классическая полностью скруглённая дорожка.
+    const qreal trackRadius = (m_shape == AdvancedSwitch::Shape::Square) ? 2.0 : trackRect.height() / 2.0;
     painter.setBrush(trackColor);
     painter.setPen(Qt::NoPen);
-    painter.drawRoundedRect(trackRect, trackRect.height() / 2, trackRect.height() / 2);
+    painter.drawRoundedRect(trackRect, trackRadius, trackRadius);
     
     // Рисуем ручку
     int handleSize = m_switchSize.height() - 8;
     int handleMargin = 4;
     int handlePos = checked ? m_switchSize.width() - handleSize - handleMargin : handleMargin;
     int handleY = (m_switchSize.height() - handleSize) / 2;
+    const bool squareHandle = (m_shape == AdvancedSwitch::Shape::Square);
     
     // Добавляем градиент для ручки
     QRadialGradient gradient(handlePos + handleSize/2, handleY + handleSize/2, handleSize/2);
@@ -194,7 +207,11 @@ QPixmap AdvancedTableSwitchDelegate::drawSwitch(bool checked, qreal devicePixelR
     
     painter.setBrush(gradient);
     painter.setPen(QPen(QColor(0, 0, 0, 40), 1.5));
-    painter.drawEllipse(handlePos, handleY, handleSize, handleSize);
+    if (squareHandle) {
+        painter.drawRoundedRect(handlePos, handleY, handleSize, handleSize, 2.0, 2.0);
+    } else {
+        painter.drawEllipse(handlePos, handleY, handleSize, handleSize);
+    }
     
     // Добавляем блик
     QRectF innerRect(handlePos + 2, handleY + 2, handleSize - 4, handleSize - 4);
@@ -205,7 +222,11 @@ QPixmap AdvancedTableSwitchDelegate::drawSwitch(bool checked, qreal devicePixelR
     
     painter.setBrush(innerGradient);
     painter.setPen(Qt::NoPen);
-    painter.drawEllipse(innerRect);
+    if (squareHandle) {
+        painter.drawRoundedRect(innerRect, 2.0, 2.0);
+    } else {
+        painter.drawEllipse(innerRect);
+    }
     
     // Рисуем иконку внутри ручки
     painter.setPen(QPen(QColor(0, 0, 0, 100), 1.8));
