@@ -48,6 +48,32 @@ int main(int argc, char *argv[]) {
     tableView.horizontalHeader()->setStretchLastSection(true);
     
     // 5. Теперь добавляем виджеты (после установки модели)
+    AdvancedTableSwitchDelegate *delegate = new AdvancedTableSwitchDelegate(&tableView);
+    delegate->setDragMode(AdvancedSwitch::DragMode::Hybrid);
+    delegate->setMaterialVariant(AdvancedSwitch::MaterialVariant::Classic);
+    delegate->setShowLabels(false);
+    
+    // Добавляем переключение формы переключателя
+    QGroupBox *controlGroup = new QGroupBox("Control");
+    QVBoxLayout *controlLayout = new QVBoxLayout(controlGroup);
+    
+    QLabel *shapeLabel = new QLabel("Switch Shape:");
+    QComboBox *shapeCombo = new QComboBox();
+    shapeCombo->addItem("Pill", (int)AdvancedSwitch::Shape::Pill);
+    shapeCombo->addItem("Square", (int)AdvancedSwitch::Shape::Square);
+    shapeCombo->setCurrentIndex(0);
+    QObject::connect(shapeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                     &window, [delegate, &tableView](int index) {
+        AdvancedSwitch::Shape shape = static_cast<AdvancedSwitch::Shape>(
+            shapeCombo->itemData(index).toInt()
+        );
+        delegate->setShape(shape);
+        tableView.viewport()->update();
+        qDebug() << "Shape set to:" << (shape == AdvancedSwitch::Shape::Pill ? "Pill" : "Square");
+    });
+    controlLayout->addWidget(shapeLabel);
+    controlLayout->addWidget(shapeCombo);
+    
     for (int i = 0; i < 10; ++i) {
         AdvancedSwitch *switchBtn = new AdvancedSwitch(&tableView);
         switchBtn->setFixedSize(70, 32);
@@ -55,6 +81,7 @@ int main(int argc, char *argv[]) {
         switchBtn->setDragMode(AdvancedSwitch::DragMode::Hybrid);
         switchBtn->setMaterialVariant(AdvancedSwitch::MaterialVariant::Classic);
         switchBtn->setShowLabels(false);
+        switchBtn->setShape(AdvancedSwitch::Shape::Pill);
         
         // Сохраняем индексы для использования в лямбде
         int row = i;
@@ -62,16 +89,19 @@ int main(int argc, char *argv[]) {
         
         QObject::connect(switchBtn, &AdvancedSwitch::toggled, 
                          &window, [model, row, col](bool checked) {
-                             model->setData(model->index(row, col), checked, Qt::EditRole);
-                             qDebug() << "Switch at row" << row << "changed to:" << checked;
-                         });
+                            model->setData(model->index(row, col), checked, Qt::EditRole);
+                            qDebug() << "Switch at row" << row << "changed to:" << checked;
+                        });
         
         tableView.setIndexWidget(model->index(i, 1), switchBtn);
     }
     
     mainLayout->addWidget(&tableView);
     
-    // Добавляем кнопки для управления
+    // Добавляем панель управления
+    mainLayout->addWidget(controlGroup);
+    
+    // Кнопки для управления
     QHBoxLayout *buttonLayout = new QHBoxLayout();
     QPushButton *checkAllBtn = new QPushButton("Check All");
     QPushButton *uncheckAllBtn = new QPushButton("Uncheck All");
