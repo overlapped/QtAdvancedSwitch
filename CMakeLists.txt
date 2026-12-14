@@ -13,6 +13,8 @@ add_executable(AdvancedSwitchExample
     main.cpp 
     AdvancedSwitch.cpp 
     AdvancedSwitch.h
+    SwitchDragHandler.cpp
+    SwitchDragHandler.hpp
 )
 
 target_link_libraries(AdvancedSwitchExample 
@@ -46,6 +48,8 @@ if(BUILD_TESTING)
         tests/BasicSwitchTest.cpp
         AdvancedSwitch.cpp
         AdvancedSwitch.h
+        SwitchDragHandler.cpp
+        SwitchDragHandler.hpp
     )
     target_include_directories(BasicSwitchTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(BasicSwitchTest PRIVATE

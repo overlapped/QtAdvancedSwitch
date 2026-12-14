@@ -6,6 +6,7 @@
  */
 
 #include "AdvancedSwitch.h"
+#include "SwitchDragHandler.hpp"
 #include <QPainter>
 #include <QMouseEvent>
 #include <QGraphicsDropShadowEffect>
@@ -24,7 +25,6 @@ AdvancedSwitch::AdvancedSwitch(QWidget *parent)
     : QWidget(parent)
     , m_checked(true)
     , m_hovered(false)
-    , m_dragging(false)
     , m_showLabels(true)
     , m_soundEnabled(false)
     , m_hapticEnabled(false)
@@ -33,8 +33,6 @@ AdvancedSwitch::AdvancedSwitch(QWidget *parent)
     , m_dragMode(DragMode::Hybrid)
     , m_dragThreshold(10)
     , m_snapThreshold(15)
-    , m_dragThresholdReached(false)
-    , m_dragStartedEmitted(false)
     , m_handlePos(0)
     , m_opacity(1.0)
     , m_dragStartX(0)
@@ -46,6 +44,7 @@ AdvancedSwitch::AdvancedSwitch(QWidget *parent)
     , m_handleColor(255, 255, 255)
     , m_onText("ON")
     , m_offText("OFF")
+    , m_labelFont(QFont("Arial", 9, QFont::Bold))
     , m_animationGroup(nullptr)
     , m_handleAnimation(nullptr)
     , m_opacityAnimation(nullptr)
@@ -53,10 +52,21 @@ AdvancedSwitch::AdvancedSwitch(QWidget *parent)
     , m_dragStartSound(nullptr)
     , m_dragEndSound(nullptr)
     , m_soundVolume(0.5f)
+    , m_dragHandler(new SwitchDragHandler(this))
 {
     setFixedSize(70, 36);
     setCursor(Qt::PointingHandCursor);
-    
+
+    // Подключаем сигналы обработчика перетаскивания к сигналам виджета.
+    connect(m_dragHandler, &SwitchDragHandler::dragStarted,
+            this, &AdvancedSwitch::dragStarted);
+    connect(m_dragHandler, &SwitchDragHandler::dragMoved,
+            this, &AdvancedSwitch::dragMoved);
+    connect(m_dragHandler, &SwitchDragHandler::dragEnded,
+            this, &AdvancedSwitch::dragEnded);
+    connect(m_dragHandler, &SwitchDragHandler::dragThresholdReached,
+            this, &AdvancedSwitch::dragThresholdReached);
+
     setupAnimations();
     updateHandleBounds();
     
@@ -89,6 +99,7 @@ AdvancedSwitch::~AdvancedSwitch()
     if (m_animationGroup) {
         m_animationGroup->stop();
     }
+    delete m_dragHandler;
 }
 
 /**
@@ -115,10 +126,12 @@ void AdvancedSwitch::setupAnimations()
 
 /**
  * @brief Задаёт режим перетаскивания и обновляет курсор.
+ * @note Реализация делегируется в SwitchDragHandler.
  */
 void AdvancedSwitch::setDragMode(DragMode mode)
 {
     m_dragMode = mode;
+    m_dragHandler->setDragMode(static_cast<SwitchDragHandler::DragMode>(mode));
     updateCursorForDragMode();
     update();
 }
@@ -128,11 +141,11 @@ void AdvancedSwitch::setDragMode(DragMode mode)
  */
 void AdvancedSwitch::updateCursorForDragMode()
 {
-    switch (m_dragMode) {
-        case DragMode::Disabled:
+    switch (m_dragHandler->dragMode()) {
+        case SwitchDragHandler::DragMode::Disabled:
             setCursor(Qt::ArrowCursor);
             break;
-        case DragMode::Precise:
+        case SwitchDragHandler::DragMode::Precise:
             setCursor(Qt::SizeHorCursor);
             break;
         default:
@@ -143,26 +156,32 @@ void AdvancedSwitch::updateCursorForDragMode()
 
 /**
  * @brief Задаёт порог перетаскивания.
+ * @note Реализация делегируется в SwitchDragHandler.
  */
 void AdvancedSwitch::setDragThreshold(int threshold)
 {
-    m_dragThreshold = qMax(5, threshold);
+    m_dragHandler->setDragThreshold(threshold);
+    m_dragThreshold = m_dragHandler->dragThreshold();
 }
 
 /**
  * @brief Включает или отключает снаппинг ручки к краям.
+ * @note Реализация делегируется в SwitchDragHandler.
  */
 void AdvancedSwitch::setSnapEnabled(bool enabled)
 {
-    m_snapEnabled = enabled;
+    m_dragHandler->setSnapEnabled(enabled);
+    m_snapEnabled = m_dragHandler->isSnapEnabled();
 }
 
 /**
  * @brief Задаёт порог снаппинга.
+ * @note Реализация делегируется в SwitchDragHandler.
  */
 void AdvancedSwitch::setSnapThreshold(int threshold)
 {
-    m_snapThreshold = qMax(5, threshold);
+    m_dragHandler->setSnapThreshold(threshold);
+    m_snapThreshold = m_dragHandler->snapThreshold();
 }
 
 /**
@@ -187,38 +206,41 @@ void AdvancedSwitch::setDragEndSound(const QString &filePath)
 
 /**
  * @brief Включает или отключает вибрацию при перетаскивании.
+ * @note Реализация делегируется в SwitchDragHandler.
  */
 void AdvancedSwitch::setDragHapticEnabled(bool enabled)
 {
-    m_dragHapticEnabled = enabled;
+    m_dragHandler->setDragHapticEnabled(enabled);
+    m_dragHapticEnabled = m_dragHandler->isDragHapticEnabled();
 }
 
 /**
  * @brief Пересчитывает допустимые границы позиции ручки.
+ * @note Реализация делегируется в SwitchDragHandler.
  */
 void AdvancedSwitch::updateHandleBounds()
 {
-    m_minHandlePos = HANDLE_MARGIN;
-    m_maxHandlePos = width() - HANDLE_SIZE - HANDLE_MARGIN;
+    m_dragHandler->updateHandleBounds(m_minHandlePos, m_maxHandlePos, width());
 }
 
 /**
  * @brief Проверяет, находится ли точка над ручкой.
+ * @note Реализация делегируется в SwitchDragHandler.
  */
 bool AdvancedSwitch::isPointOverHandle(const QPoint &point) const
 {
-    QRectF handleRect = getHandleRect();
-    return handleRect.contains(point);
+    return m_dragHandler->isPointOverHandle(point, getHandleRect());
 }
 
 /**
  * @brief Вычисляет целевую позицию ручки для заданного состояния.
  * @param checked Состояние переключателя.
  * @return Позиция ручки по горизонтали в пикселях.
+ * @note Реализация делегируется в SwitchDragHandler.
  */
 qreal AdvancedSwitch::calculateTargetPosition(bool checked) const
 {
-    return checked ? m_maxHandlePos : m_minHandlePos;
+    return m_dragHandler->calculateTargetPosition(checked, m_minHandlePos, m_maxHandlePos);
 }
 
 /**
@@ -235,10 +257,11 @@ void AdvancedSwitch::settleHandle()
 
 /**
  * @brief Притягивает ручку к ближайшему состоянию.
+ * @note Логика снаппинга делегируется в SwitchDragHandler.
  */
 bool AdvancedSwitch::snapToNearestState()
 {
-    if (!m_snapEnabled) {
+    if (!m_dragHandler->isSnapEnabled()) {
         // Снаппинг выключен — не оставляем ручку между краями
         settleHandle();
         return false;
@@ -247,7 +270,7 @@ bool AdvancedSwitch::snapToNearestState()
     const qreal midPoint = (m_minHandlePos + m_maxHandlePos) / 2.0;
     const bool shouldBeChecked = m_handlePos > midPoint;
     const bool canSnap =
-        qAbs(m_handlePos - calculateTargetPosition(shouldBeChecked)) <= m_snapThreshold;
+        qAbs(m_handlePos - calculateTargetPosition(shouldBeChecked)) <= m_dragHandler->snapThreshold();
 
     if (canSnap && shouldBeChecked != m_checked) {
         setChecked(shouldBeChecked);
@@ -265,13 +288,13 @@ bool AdvancedSwitch::snapToNearestState()
  */
 void AdvancedSwitch::setChecked(bool checked, bool animated)
 {
-    if (m_checked == checked && !m_dragging)
+    if (m_checked == checked && !m_dragHandler->isDragging())
         return;
     
     bool oldState = m_checked;
     m_checked = checked;
     
-    if (animated && !m_dragging) {
+    if (animated && !m_dragHandler->isDragging()) {
         emit animationStarted();
         
         qreal targetPos = calculateTargetPosition(m_checked);
@@ -358,6 +381,15 @@ void AdvancedSwitch::setOnText(const QString &text)
 void AdvancedSwitch::setOffText(const QString &text)
 {
     m_offText = text;
+    update();
+}
+
+/**
+ * @brief Задаёт шрифт текстовых меток ON/OFF.
+ */
+void AdvancedSwitch::setLabelFont(const QFont &font)
+{
+    m_labelFont = font;
     update();
 }
 
@@ -483,7 +515,7 @@ void AdvancedSwitch::paintEvent(QPaintEvent *event)
     
     if (m_showLabels) {
         painter.setPen(QPen(QColor(255, 255, 255, 180), 1));
-        painter.setFont(QFont("Arial", 9, QFont::Bold));
+        painter.setFont(m_labelFont);
         
         if (!m_checked) {
             painter.drawText(QRect(HANDLE_SIZE + HANDLE_MARGIN, 0, 
@@ -552,28 +584,34 @@ QRectF AdvancedSwitch::getHandleRect() const
  */
 void AdvancedSwitch::mousePressEvent(QMouseEvent *event)
 {
-    if (event->button() == Qt::LeftButton && m_dragMode != DragMode::Disabled) {
-        if (m_dragMode == DragMode::Precise || isPointOverHandle(event->pos())) {
-            m_dragging = true;
-            m_dragStartX = event->pos().x();
-            m_dragStartPos = m_handlePos;
-            m_dragThresholdReached = false;
-            m_dragStartedEmitted = false;
-            
-            if (m_dragMode == DragMode::Precise) {
+    if (event->button() == Qt::LeftButton && m_dragHandler->dragMode() != SwitchDragHandler::DragMode::Disabled) {
+        bool startDragging = false;
+        bool toggleState = false;
+        bool emitClicked = false;
+        
+        if (m_dragHandler->handleMousePress(event->pos(), isPointOverHandle(event->pos()),
+                                            startDragging, toggleState, emitClicked)) {
+            if (startDragging) {
+                m_dragStartX = event->pos().x();
+                m_dragStartPos = m_handlePos;
                 setCursor(Qt::ClosedHandCursor);
-            } else {
-                setCursor(Qt::ClosedHandCursor);
+                event->accept();
+                update();
+                return;
             }
             
-            event->accept();
-            update();
-            return;
-        }
-        
-        if (m_dragMode == DragMode::Hybrid) {
-            setChecked(!m_checked);
-            emit clicked(m_checked);
+            if (toggleState) {
+                setChecked(!m_checked);
+                emit clicked(m_checked);
+                event->accept();
+                return;
+            }
+            
+            if (emitClicked) {
+                emit clicked(m_checked);
+                event->accept();
+                return;
+            }
         }
     }
     QWidget::mousePressEvent(event);
@@ -586,63 +624,28 @@ void AdvancedSwitch::mousePressEvent(QMouseEvent *event)
  */
 void AdvancedSwitch::mouseMoveEvent(QMouseEvent *event)
 {
-    if (m_dragging) {
-        qreal delta = event->pos().x() - m_dragStartX;
-        qreal newPos = m_dragStartPos + delta;
+    if (m_dragHandler->isDragging()) {
+        qreal newPos = 0;
+        bool thresholdReached = false;
+        bool dragStartedEmitted = false;
+        bool stateChanged = false;
         
-        switch (m_dragMode) {
-            case DragMode::Instant:
-                if (!m_dragThresholdReached && qAbs(delta) > m_dragThreshold) {
-                    m_dragThresholdReached = true;
-                    setChecked(!m_checked);
-                    // setChecked() во время drag не двигает ручку — фиксируем позицию явно
-                    setHandlePos(calculateTargetPosition(m_checked));
-                    setOpacity(m_checked ? 1.0 : 0.0);
-                    emit dragThresholdReached();
-                    triggerHapticFeedback(true);
-                }
-                break;
-                
-            case DragMode::Threshold:
-                if (!m_dragThresholdReached && qAbs(delta) > m_dragThreshold) {
-                    m_dragThresholdReached = true;
-                    emit dragThresholdReached();
-                    triggerHapticFeedback(true);
-                }
-                newPos = qBound(m_minHandlePos, newPos, m_maxHandlePos);
-                setHandlePos(newPos);
-                break;
-                
-            case DragMode::Precise:
-                newPos = qBound(m_minHandlePos, newPos, m_maxHandlePos);
-                setHandlePos(newPos);
-                
-                if (!m_dragStartedEmitted) {
-                    m_dragStartedEmitted = true;
-                    emit dragStarted();
-                    playSound("dragStart");
-                    triggerHapticFeedback(true);
-                }
-                emit dragMoved(delta, newPos);
-                break;
-                
-            case DragMode::Hybrid:
-                newPos = qBound(m_minHandlePos, newPos, m_maxHandlePos);
-                setHandlePos(newPos);
-                
-                if (!m_dragStartedEmitted && qAbs(delta) > 5) {
-                    m_dragStartedEmitted = true;
-                    emit dragStarted();
-                    playSound("dragStart");
-                }
-                emit dragMoved(delta, newPos);
-                break;
-                
-            default:
-                break;
+        m_dragHandler->handleMouseMove(event->pos(), m_dragStartX, m_dragStartPos,
+                                       m_minHandlePos, m_maxHandlePos,
+                                       newPos, thresholdReached, dragStartedEmitted,
+                                       stateChanged);
+        
+        if (stateChanged) {
+            // Instant режим: состояние переключено при превышении порога
+            setChecked(!m_checked);
+            setHandlePos(calculateTargetPosition(m_checked));
+            setOpacity(m_checked ? 1.0 : 0.0);
+            triggerHapticFeedback(true);
+        } else if (newPos != 0 || thresholdReached || dragStartedEmitted) {
+            setHandlePos(newPos);
+            update();
         }
         
-        update();
         event->accept();
     } else {
         QWidget::mouseMoveEvent(event);
@@ -656,59 +659,35 @@ void AdvancedSwitch::mouseMoveEvent(QMouseEvent *event)
  */
 void AdvancedSwitch::mouseReleaseEvent(QMouseEvent *event)
 {
-    if (!m_dragging || event->button() != Qt::LeftButton) {
+    if (!m_dragHandler->isDragging() || event->button() != Qt::LeftButton) {
         QWidget::mouseReleaseEvent(event);
         return;
     }
 
-    m_dragging = false;
+    bool newChecked = m_checked;
+    bool snapped = false;
+    bool shouldToggle = false;
+    bool shouldSettle = false;
+    bool emitClicked = false;
 
-    switch (m_dragMode) {
-        case DragMode::Disabled:
-            break;
+    m_dragHandler->handleMouseRelease(m_handlePos, m_minHandlePos, m_maxHandlePos, m_checked,
+                                      newChecked, snapped, shouldToggle, shouldSettle,
+                                      emitClicked);
 
-        case DragMode::Instant:
-            // Позиция ручки уже зафиксирована при превышении порога
-            emit dragEnded(m_dragThresholdReached, m_checked);
-            break;
-
-        case DragMode::Threshold:
-            if (m_dragThresholdReached) {
-                setChecked(!m_checked);
-            } else {
-                settleHandle();
-            }
-            emit dragEnded(m_dragThresholdReached, m_checked);
-            break;
-
-        case DragMode::Precise: {
-            const bool snapped = snapToNearestState();
-            emit dragEnded(snapped, m_checked);
-            playSound("dragEnd");
-            break;
-        }
-
-        case DragMode::Hybrid:
-            if (m_dragStartedEmitted) {
-                const bool newChecked = m_handlePos > (m_minHandlePos + m_maxHandlePos) / 2.0;
-                if (newChecked != m_checked) {
-                    setChecked(newChecked);
-                } else {
-                    settleHandle();
-                }
-                emit dragEnded(false, m_checked);
-                playSound("dragEnd");
-            } else {
-                setChecked(!m_checked);
-                emit clicked(m_checked);
-            }
-            break;
+    if (shouldToggle) {
+        setChecked(newChecked);
+    }
+    if (shouldSettle) {
+        settleHandle();
+    }
+    if (emitClicked) {
+        emit clicked(m_checked);
+    }
+    if (snapped) {
+        playSound("dragEnd");
     }
 
     updateCursorForDragMode();
-
-    m_dragThresholdReached = false;
-    m_dragStartedEmitted = false;
     update();
     event->accept();
 }
@@ -745,6 +724,17 @@ void AdvancedSwitch::resizeEvent(QResizeEvent *event)
         || m_animationGroup->state() != QAbstractAnimation::Running) {
         setHandlePos(calculateTargetPosition(m_checked));
     }
+}
+
+/**
+ * @brief Обрабатывает показ виджета.
+ * @param event Событие показа.
+ */
+void AdvancedSwitch::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    updateHandleBounds();
+    setHandlePos(calculateTargetPosition(m_checked));
 }
 
 /**

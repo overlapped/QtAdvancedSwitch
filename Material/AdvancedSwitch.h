@@ -128,7 +128,10 @@ public:
      * @param checked Новое состояние: true — включено, false — выключено.
      * @param animated true для плавной анимации перехода, false — мгновенно.
      * @note Если состояние не изменилось и перетаскивание не выполняется,
-     *       метод не производит никаких действий.
+     *       метод не производит никаких действий (ранний возврат).
+     * @note Если перетаскивание активно (m_dragging == true), состояние
+     *       обновляется даже при совпадении с текущим, чтобы не прервать
+     *       драг пользователя.
      */
     void setChecked(bool checked, bool animated = true);
 
@@ -215,6 +218,21 @@ public:
      * @return Текст метки выключенного состояния.
      */
     QString offText() const { return m_offText; }
+
+    /** @brief Шрифт текстовых меток ON/OFF. */
+    Q_PROPERTY(QFont labelFont READ labelFont WRITE setLabelFont)
+
+    /**
+     * @brief Возвращает шрифт текстовых меток.
+     * @return Текущий шрифт меток.
+     */
+    QFont labelFont() const { return m_labelFont; }
+
+    /**
+     * @brief Задаёт шрифт текстовых меток ON/OFF.
+     * @param font Новый шрифт меток.
+     */
+    void setLabelFont(const QFont &font);
 
     /**
      * @brief Возвращает текущий режим перетаскивания.
@@ -522,6 +540,14 @@ protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
 
     /**
+     * @brief Обрабатывает показ виджета.
+     * @param event Событие показа.
+     * @details Пересчитывает границы позиции ручки, так как в конструкторе
+     *          размер виджета ещё может быть неактуален.
+     */
+    void showEvent(QShowEvent *event) override;
+
+    /**
      * @brief Обрабатывает наведение указателя на виджет.
      * @param event Событие входа указателя.
      */
@@ -694,6 +720,7 @@ private:
     // Тексты
     QString m_onText;               ///< Текст метки включённого состояния.
     QString m_offText;              ///< Текст метки выключенного состояния.
+    QFont m_labelFont;              ///< Шрифт текстовых меток ON/OFF.
 
     // Анимации
     QParallelAnimationGroup *m_animationGroup;  ///< Группа анимаций переключения.
